@@ -20,7 +20,7 @@ On October 25 I had asked Claude for self-hosted alternatives for calendar, cont
 
 Events are stored as `.ics` files and contacts as vCards, usually `.vcf`. An appointment can carry a start, an end and a reminder, but getting it to the phone and making the reminder sound needs more pieces.
 
-**DAVx⁵** connects those protocols with Android's data providers, the system stores that apps look at. The app I use to see the month doesn't talk directly to my server: it reads the calendar DAVx⁵ has already synced.
+**DAVx⁵** connects those protocols with Android's data providers, the system stores that apps read from. The app I use to see the month doesn't talk directly to my server: it reads the calendar DAVx⁵ has already synced.
 
 In my setup there were four responsibilities:
 
@@ -31,13 +31,13 @@ In my setup there were four responsibilities:
 
 The [DAVx⁵ introduction](https://www.davx5.com/manual/introduction.html) explains that separation, and it helped me with the diagnosis: if the event was already on Android, it was time to follow its path to the app that had to notify.
 
-After choosing Radicale I still asked whether it was for calendar, for contacts or for both. It was for both. So many names in the comparison hadn't left the architecture clear to me.
+After choosing Radicale I still asked whether it was for calendar, for contacts or for both. It was for both. All those names in the comparison hadn't made the architecture clear to me.
 
 ## Why I started with Radicale
 
 We looked at Radicale, Baïkal, Davis, Xandikos and EteSync. The initial selection came from the documentation; the service we deployed and measured was Radicale.
 
-It fit me as a small service that stores files and follows the Docker structure of the rest of the server. Its [web interface](https://radicale.org/) is for managing collections, for example creating an address book or a calendar. To look at the month or edit contacts I'd still use clients.
+It suited me as a small service that stores files and follows the Docker structure of the rest of the server. Its [web interface](https://radicale.org/) is for managing collections, for example creating an address book or a calendar. To look at the month or edit contacts I'd still use clients.
 
 Baïkal was the easiest to place: it comes with web administration and its [installation](https://sabre.io/baikal/install/) uses PHP, a web server and a database, which can be SQLite. If I already had that stack or needed that administration, it would be worth considering. Here I preferred to start with the file service that solved the immediate need.
 

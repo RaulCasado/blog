@@ -228,13 +228,13 @@ Those cases mattered because Markdown can be edited by hand. A file with an ADR 
 
 The latest development logs show **222 tests passing**, lint and compilation clean, and 100% mutation in the scope analyzed. Those are results from that moment. The analysis focuses on store and utilities, it doesn't cover the whole interface. Also, [Stryker counts timeouts as detected mutants](https://stryker-mutator.io/docs/mutation-testing-elements/mutant-states-and-metrics/), and in those runs there was one.
 
-The three-picker bug explains that limit better than the percentage: I still had to open the extension and walk through the real action.
+The bug where the picker appeared three times explains that limit better than the percentage: I still had to open the extension and walk through the real action.
 
 ## When a decision stops being useful
 
 Búho recognizes `decidido`, `pendiente-revisar`, `revisado`, `obsoleta` and `reemplazada`. A pending one is still in force, but needs review. An obsolete one no longer applies; a replaced one has a specific successor. Reviewing adds history to the document and keeps the earlier reasoning.
 
-The allowed changes are in a common table. Marking something obsolete asks for a reason, and reactivating sends the decision back to pending review. The interface helps fill things in properly, and the domain validates on its own to protect calls that don't go through the form.
+The allowed changes live in one shared table. Marking something obsolete asks for a reason, and reactivating sends the decision back to pending review. The interface helps fill things in properly, and the domain validates on its own to protect calls that don't go through the form.
 
 There's a small edge that shows why: when updating a relationship, a value with a line break could introduce another field into the frontmatter. The tests reject those line breaks and check that the body stays intact. Declaring a TypeScript type doesn't validate a file written by hand.
 
@@ -264,7 +264,7 @@ That's why the consistency scan goes into the first version: it has to find miss
 
 ## What's missing for the first publishable version
 
-When I closed this stage, the changes described were confirmed in Git. Creating decisions and notes, reviewing, opening references, reserving numbers on the local filesystem and remembering the folder per session already work. Obsolete and reactivate also work, though without a cascade.
+When I closed this stage, the changes described were confirmed in Git. Creating decisions and notes, reviewing, opening references, reserving numbers on the local filesystem and remembering the folder per session already work. You can also mark a decision obsolete and bring it back, though without a cascade.
 
 To complete the MVP, the minimum viable product we agreed on, these milestones are missing:
 

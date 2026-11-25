@@ -126,7 +126,7 @@ The tools battery had eight cases covering calendar, email, documents and notes.
 
 ## Which optimizations helped and which made things worse
 
-I asked for a review of the first response, the parameters and the quality on everyday tasks. Separating three times turned out to matter: loading the model, reading the input and generating the output.
+I asked for a review of the first response, the parameters and the quality on everyday tasks. Separating three stages turned out to matter: loading the model, reading the input and generating the output.
 
 **Repack** prepares the weights internally for the calculation. On Ornith, turning it off cut an observed load from about 38 to 19 seconds, and generation went from about 9.7 to 11.1 tokens/s. Tuning the memory margin and the file cache helped too: the first observed request, which took between 90 and 124 seconds, dropped to about 16 with the combined changes.
 
@@ -197,7 +197,7 @@ The useful thing is to fix the criteria before reading a convincing answer. In o
 
 The multi-log task filled the context. Hermes tried to summarize it to make room, but that summary also needed inference on the CPU.
 
-We tried small summarizers with repeated text and a 600-token output limit. Ling took about 303 seconds and E4B, 481. Their tokenizers gave different input lengths and both hit the limit. By time, the test justified looking further into Ling, without validating the quality of a full summary.
+We tried small summarizers with repeated text and a 600-token output limit. Ling took about 303 seconds and E4B, 481. Their tokenizers gave different input lengths and both hit the limit. On time alone, the test justified looking further into Ling, without validating the quality of a full summary.
 
 We set it as a helper, moved the compression threshold earlier and extended the timeouts. On the retry, **the request still used Ornith**. A block of about 52K tokens took around 25 minutes of compression; after that you still had to rebuild context and continue the task.
 
@@ -231,7 +231,7 @@ These rounds explain what we discarded. I'm leaving them separate for anyone who
 | Gemma-4-E2B IQ4_XS | 12.4 | 4/7 | 72 s |
 | Granite-4.2-3B Q4_K_M | 8.5 | 2/7 | 122 s |
 
-Gemma improved on Qwen at a similar speed. Ministral and E2B didn't offer a distinct enough use between the strongest model and Ling, the fast one. The first LFM models brought reasoning that was hard to turn off, answers in English or an empty output in the document test.
+Gemma improved on Qwen at a similar speed. Ministral and E2B didn't offer a use distinct enough from the strongest model and Ling, the fast one. The first LFM models brought reasoning that was hard to turn off, answers in English or an empty output in the document test.
 
 </details>
 
