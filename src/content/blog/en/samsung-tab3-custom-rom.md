@@ -318,7 +318,7 @@ This is the classic end-of-life failure mode for an eMMC: it locks itself read-o
 
 And it explains, all at once, everything strange about that afternoon: the setup wizard reappearing, USB debugging switching itself off twice, the 250 MB coming back. One fault behind all of it.
 
-None of it was our fault. We wrote a few hundred megabytes between the firmware, the cleanup and the tests; a healthy eMMC is rated for terabytes over its life. The chip was eleven years old and already spent. A session with heavier-than-usual writing is exactly when a chip at its limit finishes off its reserve. It was going to happen anyway.
+What it doesn't explain is any fault of ours. We wrote a few hundred megabytes between the firmware, the cleanup and the tests; a healthy eMMC is rated for terabytes over its life. The chip was eleven years old and already spent. A session with heavier-than-usual writing is exactly when a chip at its limit finishes off its reserve. It was going to happen anyway.
 
 ### What I am taking away from part two
 
