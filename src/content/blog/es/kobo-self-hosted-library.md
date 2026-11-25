@@ -156,7 +156,7 @@ El manga no lo convertí a KEPUB. El CBZ conserva las páginas, es fácil de ins
 
 La primera prueba real llegó en dos RAR. Uno tenía una colección de cómics y el otro, tres tomos de manga. Entre los dos sumaban 124 archivos interiores.
 
-`7z` pudo leer casi todo, pero se quejó de un método no soportado en 17 elementos del paquete grande. Tampoco instalé otro descompresor en el sistema por una tarea puntual. Extraje un paquete de `unrar` dentro del workspace y ejecuté su binario desde allí.
+`7z` pudo leer casi todo, pero se quejó de un método no soportado en 17 elementos del paquete grande. En vez de instalar otro descompresor en el sistema por una tarea puntual, extraje un paquete de `unrar` dentro del workspace y ejecuté su binario desde allí.
 
 Primero probé los archivos exteriores sin extraerlos:
 
@@ -269,7 +269,7 @@ KOReader recibió dos perfiles automáticos:
 
 El plugin de perfiles aplica una configuración al abrir un documento cuya ruta contiene un texto determinado. Los libros bajo `/Comics/` reciben el primer perfil y los que están bajo `/Manga/`, el segundo.
 
-Tampoco añadí rotación automática de dobles páginas. Había 196 imágenes apaisadas, pero una regla que gire cualquier página ancha puede acertar con una doble y molestar con una portada o una composición especial. Dejé un acceso de orientación para decidirlo al leer.
+No añadí rotación automática de dobles páginas. Había 196 imágenes apaisadas, pero una regla que gire cualquier página ancha puede acertar con una doble y molestar con una portada o una composición especial. Dejé un acceso de orientación para decidirlo al leer.
 
 El catálogo OPDS de CWA quedó precargado en KOReader sin contraseña. Pones la contraseña en el dispositivo la primera vez. Desde el diálogo de descarga puedes elegir la carpeta local y bajar un CBZ.
 

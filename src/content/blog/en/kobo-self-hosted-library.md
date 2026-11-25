@@ -156,7 +156,7 @@ I didn't convert manga to KEPUB. CBZ keeps the pages, is easy to inspect and let
 
 The first real test arrived as two RAR files. One had a comic collection and the other had three manga volumes. Between them they held 124 inner files.
 
-`7z` could read almost everything, but it complained about an unsupported method in 17 items of the big archive. I didn't install another decompressor system-wide for a one-off job. I unpacked an `unrar` package inside the workspace and ran its binary from there.
+`7z` could read almost everything, but it complained about an unsupported method in 17 items of the big archive. Instead of installing another decompressor system-wide for a one-off job, I unpacked an `unrar` package inside the workspace and ran its binary from there.
 
 First I tested the outer archives without extracting them:
 
