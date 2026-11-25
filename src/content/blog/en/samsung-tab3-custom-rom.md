@@ -60,7 +60,7 @@ Read it slowly, because the contradiction is the good part. I can claim the inte
 
 And then I send them four bytes and absolutely nothing happens. Not one byte, in either direction, with timeouts of up to fifteen seconds.
 
-A USB device has two kinds of channel. The control channel, which the system uses to ask the device who it is and configure it, and the data channels, where the actual information flows. Here the control channel was running like clockwork and the data channels were dead. That rules out the cable, the port, the controller and the hub in one go, because they all travel down the same wires. If control works, the hardware works.
+A USB device has two kinds of channel: the control channel, which the system uses to ask the device who it is and configure it, and the data channels, where the actual information flows. Here the control channel was running like clockwork and the data channels were dead. That rules out the cable, the port, the controller and the hub in one go, because they all travel down the same wires. If control works, the hardware works.
 
 So the problem was the tablet. The bootloader was enumerating over USB, painting "Downloading..." on the screen, and ignoring its own data endpoints.
 
@@ -151,7 +151,7 @@ The tablet shipped with 4.4.2. After all that it was on 4.4.4. Two decimal point
 
 As if the letdown were not enough, the screen came up with bands of stripes across the middle. My dad described it as "it looks like it is dying", and he was not exaggerating.
 
-The first thing was to rule out the obvious: the panel was fine. It looked perfect in TWRP, in Download Mode, and in Samsung's Android. When three different environments render correctly and only one fails, the hardware is not the problem.
+The first thing I did was rule out the obvious: the panel was fine. It looked perfect in TWRP, in Download Mode, and in Samsung's Android. When three different environments render correctly and only one fails, the hardware is not the problem.
 
 The kernel reports `panel_id=0x00000004` in its boot line. The Tab 3 shipped with several different panels depending on the batch, and the CyanogenMod kernel for this model does not handle that variant properly. It is a known bug, reported on XDA for years, and the CM11 development thread for this device is marked as abandoned.
 
@@ -294,7 +294,7 @@ I prepared the removal, 250 MB of `/system`, and applied it from TWRP.
 
 ### And then the storage died
 
-On reboot, the 250 MB were back. The APKs in `/system` again, with their original 2015 timestamps. But the first round's deletions were still gone. So it was not a reflash: `/system` had returned exactly to its state before that day's writes.
+On reboot, the 250 MB were back. The APKs were in `/system` again, with their original 2015 timestamps. But the first round's deletions were still gone. So it was not a reflash: `/system` had returned exactly to its state before that day's writes.
 
 The answer was in the previous boot's kernel log:
 
@@ -322,11 +322,11 @@ What it does not explain is any fault of ours. We wrote a few hundred megabytes 
 
 ### What I am taking away from part two
 
-That a `sync` returning success does not mean anything was saved. Linux writes to RAM and tells you it is done. If you want to know whether something really hit the disk, unmount and remount, or reboot. Everything that confused me that day came from reading the cache while believing I was reading flash.
+A `sync` returning success does not mean anything was saved. Linux writes to RAM and tells you it is done. If you want to know whether something really hit the disk, unmount and remount, or reboot. Everything that confused me that day came from reading the cache while believing I was reading flash.
 
-That the manufacturer may store things where you do not expect. I looked for the boot flag in `MISC` because that is where Android puts it. Samsung puts it in `PARAM`. Half an hour lost to assuming the standard is followed.
+The manufacturer may store things where you do not expect. I looked for the boot flag in `MISC` because that is where Android puts it. Samsung puts it in `PARAM`. Half an hour lost to assuming the standard is followed.
 
-And that sometimes the correct diagnosis is that the device died. I spent a while hunting for what I had broken, because that was the comfortable explanation. The uncomfortable one was reading the kernel log and accepting that the chip was throwing writes away.
+And sometimes the correct diagnosis is that the device died. I spent a while hunting for what I had broken, because that was the comfortable explanation. The uncomfortable one was reading the kernel log and accepting that the chip was throwing writes away.
 
 The tablet boots and runs, but it cannot reliably save anything new. For a car display that is useless: it would lose Torque's settings and the downloaded maps without warning. So it is no longer in the car. A second-hand SM-T210 goes for twenty euros, and replacing the chip means desoldering a BGA for considerably more than the tablet is worth.
 

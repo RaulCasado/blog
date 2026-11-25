@@ -254,7 +254,7 @@ Hice un snapshot final de las tres bases y volví a lanzar `PRAGMA quick_check`.
 
 ## Dos perfiles y un catálogo OPDS
 
-Al Kobo copié solo dos archivos piloto, uno de manga y otro de cómic. Juntos ocupaban unos 170 MB. No tenía sentido copiar 3 GB por USB después de montar un flujo bajo demanda.
+Al Kobo copié solo dos archivos piloto, uno de manga y otro de cómic. Juntos ocupaban unos 170 MB. Copiar 3 GB por USB no tenía sentido después de montar un flujo bajo demanda.
 
 KOReader recibió dos perfiles automáticos:
 
@@ -269,7 +269,7 @@ KOReader recibió dos perfiles automáticos:
 
 El plugin de perfiles aplica una configuración al abrir un documento cuya ruta contiene un texto determinado. Los libros bajo `/Comics/` reciben el primer perfil y los que están bajo `/Manga/`, el segundo.
 
-No añadí rotación automática de dobles páginas. Había 196 imágenes apaisadas, pero una regla que gire cualquier página ancha puede acertar con una doble y molestar con una portada o una composición especial. Dejé un acceso de orientación para decidirlo al leer.
+Tampoco añadí rotación automática de dobles páginas. Había 196 imágenes apaisadas, pero una regla que gire cualquier página ancha puede acertar con una doble y molestar con una portada o una composición especial. Dejé un acceso de orientación para decidirlo al leer.
 
 El catálogo OPDS de CWA quedó precargado en KOReader sin contraseña. Pones la contraseña en el dispositivo la primera vez. Desde el diálogo de descarga puedes elegir la carpeta local y bajar un CBZ.
 

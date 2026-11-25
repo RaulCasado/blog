@@ -231,7 +231,7 @@ La causa resultó ser algo que no sabía: Samsung no guarda el modo de arranque 
 
 Lo que había pasado: alguien hizo un "Restablecer datos de fábrica" desde los Ajustes. Android escribe ahí el flag de "arranca en recovery" y reinicia. El recovery de Samsung habría hecho el borrado y habría limpiado el flag, pero el recovery ahora era TWRP, que no conoce ese flag y lo dejó puesto. Bucle permanente.
 
-El arreglo, con la copia que tenía:
+El arreglo fue este, con la copia que tenía:
 
 ```bash
 adb push particiones/p7_PARAM.img /data/param_bueno.img
@@ -322,7 +322,7 @@ Lo que no explica es que fuera culpa nuestra. Escribimos unos cientos de megas e
 
 ### Qué me llevo de esta segunda parte
 
-Que un `sync` que devuelve éxito no significa que nada se haya guardado. Linux escribe en RAM y te dice que ya está. Si quieres saber si algo llegó al disco de verdad, desmonta y vuelve a montar, o reinicia. Todo lo que me confundió ese día venía de leer la caché creyendo que leía la flash.
+Que un `sync` devuelva éxito no significa que nada se haya guardado. Linux escribe en RAM y te dice que ya está. Si quieres saber si algo llegó al disco de verdad, desmonta y vuelve a montar, o reinicia. Todo lo que me confundió ese día venía de leer la caché creyendo que leía la flash.
 
 Que el fabricante puede guardar cosas donde no esperas. Yo busqué el flag de arranque en `MISC` porque es donde lo pone Android. Samsung lo pone en `PARAM`. Media hora perdida por asumir que el estándar se cumple.
 
