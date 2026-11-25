@@ -11,25 +11,25 @@ featured: false
 
 ## It started with two cards I did not want to see
 
-My Kobo worked well. It synced books from my server, opened them quickly and had the battery life you expect from an e-ink reader. The problem was much less dramatic: every visit to the Home screen brought up shop recommendations, Kobo Plus and related books I had not asked for.
+Okay, my Kobo worked fine. It synced books from my server, opened them quickly and the battery lasted what you'd expect from an e-ink reader. The problem was much less dramatic and a bit embarrassing to admit: every time I went back to Home, it showed me shop recommendations, Kobo Plus and related books I had never asked for.
 
-There were also two tabs I never used, Notebooks and Discover. What I wanted sounded simple: a clean home screen, a shortcut to my library and a comfortable way to read manga and comics without filling the device.
+It also had two tabs I never used, Notebooks and Discover. All I wanted was a clean screen, a shortcut to my library and a comfortable way to read manga and comics without filling the device. Not much to ask, right?
 
-The list grew while I discussed the options with Copilot. NickelMenu, KOReader, reading profiles, orientation, EPUB, KEPUB, CBR, CBZ, OPDS and KoboPatch all entered the conversation. At some point I was no longer fixing two annoying cards. I was designing how the Kobo should fit into my home server.
+The list of options grew while I talked to Copilot. NickelMenu, KOReader, reading profiles, orientation, EPUB, KEPUB, CBR, CBZ, OPDS and KoboPatch. At some point I stopped fixing two annoying cards and started designing how I wanted the Kobo to fit into my home server. These things happen.
 
-One condition was fixed from the start: **every change had to be reversible**. I did not want to replace the original reader, break a sync setup that already worked or apply a binary patch blindly because a website recognised the model.
+One condition was non-negotiable: **every change had to be reversible**. I did not want to replace the original reader, lose the sync that already worked or apply a binary patch blindly because some website recognised the model.
 
-The final setup uses two readers on the same device. Nickel, Kobo's original software, still handles novels and non-fiction. KOReader handles fixed-layout image content. The server remains the only library.
+Well, that's how it ended up: two readers on the same device. Nickel, Kobo's original software, still handles novels and non-fiction. KOReader takes care of fixed-layout image content. And the server is still the only library.
 
 ## The conversation was a lead, not proof
 
-Copilot did a useful first pass. It identified the device as a Kobo Libra Colour N428 running firmware `4.45.23792`, prepared early backups, installed a custom sleep image and adjusted the night-reading settings. I settled on STIX Two Text, font size 29 and frontlight level 15. It also explained the broad differences between NickelMenu, KOReader and KoboPatch.
+Copilot gave me a useful first pass. It identified the device as a Kobo Libra Colour N428 running firmware `4.45.23792`, made the initial backups, installed a custom sleep image and adjusted the night reading settings. I went with STIX Two Text, size 29 and frontlight 15. It also explained the broad differences between NickelMenu, KOReader and KoboPatch.
 
-The conversation contained something even more valuable: my actual concerns. This was not only a question of how to install a package. I was worried about breaking server sync, losing access to the official store, filling 32 GB with comics and having to maintain a patched firmware every time Kobo shipped an update.
+But my doubts were the valuable part of that conversation. Installation was the easy bit. What worried me was breaking server sync, losing the official store, filling 32 GB with comics and having to maintain a modified firmware every time Kobo shipped an update.
 
-I exported the complete chat to Markdown. That file became the working specification. Before touching the device again, I checked every important claim against the Kobo itself, the server configuration and the official projects.
+I exported the whole chat to Markdown and that file became the spec for the job. Before touching the device again, I checked every important claim against the actual state of the Kobo, the server configuration and the official projects.
 
-That distinction matters. An assistant can suggest a sensible combination of tools while getting a version, path or experimental option wrong. Saying “this is reversible” is also weak unless a tested backup and a concrete route back both exist.
+And it was worth it. An assistant can suggest a sensible combination of tools and still get a version, a path or the scope of an experimental option wrong. "This is reversible" doesn't mean much without a tested backup and a concrete way back.
 
 These were the sources that survived the review:
 
@@ -38,11 +38,11 @@ These were the sources that survived the review:
 - [KOReader](https://github.com/koreader/koreader), which publishes a Kobo package and documents installation on these devices.
 - [Calibre-Web-Automated](https://github.com/crocodilestick/Calibre-Web-Automated), which already handled my library, ingestion and Kobo Sync.
 
-KoboPatch did not make the first phase. I could not find a patch set that declared exact support for that firmware. A web tool can recognise a reader and still lack patches prepared for its binaries. I chose components I could remove independently.
+KoboPatch stayed out of the first phase. I couldn't find a patch set that declared exact support for that firmware. A web tool can recognise your reader and still have no patches ready for its binaries. I preferred to build it from parts I could remove one by one.
 
 ## A backup does not count until it is verified
 
-Linux sees the Kobo as a FAT volume. Copying it with `rsync` was easy. Knowing that the copy matched the device and that its database could be opened was the useful part.
+Linux sees the Kobo as a FAT volume. Copying it with `rsync` was the easy part. What I wanted to know was whether the copy matched the device and whether its database would open.
 
 The equivalent procedure, with generic paths, was:
 
@@ -57,31 +57,31 @@ sha256sum --check '<BACKUP_MANIFEST>'
 sqlite3 '<BACKUP_DIR>/.kobo/KoboReader.sqlite' 'PRAGMA quick_check;'
 ```
 
-The new backup contained 270 files and used about 138 MB. Every SHA-256 matched and SQLite returned `ok`.
+The new backup had 270 files and took up about 138 MB. Every SHA-256 matched and SQLite returned `ok`.
 
-There was a small trap. Opening a SQLite database can create temporary `-wal` and `-shm` files. They were not part of the source, so I closed SQLite and removed them from the backup. The inventory returned to the same 270 files.
+One detail is easy to miss. Opening a SQLite database can leave temporary `-wal` and `-shm` files behind. They weren't in the source, so I waited until I had closed the connection and removed them from the copy. The inventory went back to the same 270 files.
 
-This sounds excessive until a restore is needed. A directory named `backup` does not prove that its contents are complete. A verified manifest and a successful `quick_check` provide much better evidence.
+It sounds obsessive, and it kind of is, but all of this matters the day you need to restore. A directory called `backup` doesn't prove its files are complete. A verified manifest and a `quick_check` give you a much better starting point.
 
 ## Three tools with three separate jobs
 
-The project stopped looking like one big “Kobo mod” once I separated the responsibilities.
+The whole thing stopped looking like a "Kobo mod" once I separated the responsibilities.
 
-**NickelMenu** is the launcher. It adds entries to the original interface: open the web library, toggle Wi-Fi, rotate the screen, sleep, reboot, visit My Books or launch KOReader. It does not replace Nickel and it does not convert formats.
+**NickelMenu** is the launcher. It adds entries to the original menu: open the web library, toggle Wi-Fi, rotate the screen, sleep, reboot, go to My Books or launch KOReader. It doesn't replace Nickel and it doesn't convert formats.
 
-**NickelHome** changes the Home layout. Its job is to hide the promotional cards NickelMenu does not control.
+**NickelHome** changes the Home layout. Its job is to hide the promotional cards that NickelMenu does not control.
 
-**KOReader** is another reader. I open it for manga, comics and PDF, then close it when I want to return to Kobo. It provides an OPDS browser, cropping, zoom and folder-based profiles.
+**KOReader** is another reader. I open it for manga, comics or PDF and close it when I want to go back to Kobo. It has an OPDS browser, cropping, zoom and folder profiles.
 
-The bottom navigation became:
+The bottom bar ended up like this:
 
 ```text
 Home · Books · Activity · Utilities
 ```
 
-Utilities contains shortcuts to the server library, KOReader, books, collections, statistics, Wi-Fi, orientation, sleep and reboot. Two extra actions restore the Home cards and tabs without uninstalling anything.
+Inside Utilities I left shortcuts to the server library, KOReader, books, collections, statistics, Wi-Fi, orientation, sleep and reboot. Two more actions bring back the cards and the tabs without uninstalling anything.
 
-The relevant NickelHome configuration is small:
+The relevant part of the NickelHome config is small:
 
 ```text
 nhm_enabled:1
@@ -90,27 +90,27 @@ hide_home_row2col2_enabled:1
 hide_home_row3_enabled:1
 ```
 
-Those positions depend on the interface version. I did not copy them and hope for the best. I rebooted, reconnected the Kobo and read NickelHome's log. The mod reported that it had loaded on `4.45.23792` and hidden the three expected areas. I then checked the screen on the device.
+Those positions depend on the interface version, so I didn't copy them and forget about it. I rebooted, reconnected the Kobo and read the NickelHome log. The mod confirmed it had loaded on `4.45.23792` and hidden the three expected areas. Then I looked at the screen with the device in my hand.
 
 ## Preparing the package before preparing for trouble
 
-I downloaded fixed versions and kept the source archives beside a checksum manifest:
+I downloaded specific versions and kept the source files next to a manifest:
 
 - NickelMenu 0.6.0.
 - NickelHome 0.6.
 - KOReader 2026.07.1.
 
-The Kobo build of KOReader 2026.07.1 is listed in the [official release](https://github.com/koreader/koreader/releases/tag/v2026.07.1). The [Kobo installation guide](https://github.com/koreader/koreader/wiki/Installation-on-Kobo-devices) also warns that Nickel may try to index hidden directories on firmware 4.17 and later.
+The Kobo build of KOReader 2026.07.1 is in the [official releases](https://github.com/koreader/koreader/releases/tag/v2026.07.1). The [Kobo installation guide](https://github.com/koreader/koreader/wiki/Installation-on-Kobo-devices) also warns that Nickel may try to index hidden directories from firmware 4.17 onwards.
 
-I added the recommended exclusion to `[FeatureSettings]` in the Kobo configuration:
+To avoid that I added this to the `[FeatureSettings]` section of the Kobo config:
 
 ```ini
 ExcludeSyncFolders=(\.(?!kobo|adobe).+|([^.][^/]*/)+\..+)
 ```
 
-NickelMenu and NickelHome each shipped a `KoboRoot.tgz`. I inspected both archives, merged their contents and built one update package. KOReader went into `.adds/koreader`. No KoboPatch binary was included.
+NickelMenu and NickelHome each came with a `KoboRoot.tgz`. I inspected both, merged their contents and built one update package. KOReader went into `.adds/koreader`. There was no KoboPatch binary inside.
 
-Deployment used Kobo's normal update mechanism:
+Deployment used the reader's normal update mechanism:
 
 ```bash
 cp '<MERGED_KOBOROOT>' '<KOBO_MOUNT>/.kobo/KoboRoot.tgz'
@@ -120,21 +120,21 @@ udisksctl unmount -b '<KOBO_DEVICE>'
 udisksctl power-off -b '<KOBO_DEVICE>'
 ```
 
-When I reconnected the reader, `KoboRoot.tgz` was gone. That was expected because the updater had consumed it. I counted the KOReader files, checked the configuration and read the NickelHome log. Only then did I consider the installation complete.
+When I reconnected it, `KoboRoot.tgz` was gone. That was expected: the updater had eaten it. I counted the KOReader files, checked the configs and read the NickelHome log. I didn't relax until I saw that log. Only then did I call the installation done.
 
 ## EPUB, KEPUB, CBR and CBZ without the alphabet soup
 
-This caused more confusion than the installation because the names look related when some of them are very different things.
+This part confused me more than the installation, partly because the names look like the same family and they are not.
 
-An **EPUB** contains reflowable text. Increasing the font size causes paragraphs to lay themselves out again. It is the normal file I download and upload to the server.
+An **EPUB** contains reflowable text. If I increase the font size, the paragraphs reflow. It is the normal file I download and upload to the server.
 
-A **KEPUB** is that book prepared for Kobo's engine. It integrates better with chapters, reading statistics, time remaining and other reader features. CWA keeps the EPUB and generates a KEPUB copy. Kobo Sync offers that copy to the native reader.
+A **KEPUB** is still that book, prepared for Kobo's engine. It works better with chapters, statistics, time remaining and other reader features. CWA keeps the EPUB and generates a KEPUB copy. Kobo Sync offers that copy to the native reader.
 
-A **CBR** is usually a RAR archive full of images. A **CBZ** is usually a ZIP archive full of images. Each image is one page. Font size has no meaning because the lettering is part of the picture.
+A **CBR** is usually a RAR full of images. A **CBZ** is usually a ZIP full of images. Each image is a page. Changing the font size makes no sense because the lettering is part of the drawing.
 
-**CWA** is not a format. It stands for Calibre-Web-Automated, the service running on the server.
+And **CWA** is not a format. It stands for Calibre-Web-Automated, the service running on the server.
 
-My existing path stayed intact:
+My normal flow stayed intact:
 
 ```text
 Windows -> portable storage -> laptop -> CWA receives EPUB
@@ -144,32 +144,32 @@ Windows -> portable storage -> laptop -> CWA receives EPUB
                                          -> Nickel
 ```
 
-Manga and comics received a second path:
+For manga and comics I added another one:
 
 ```text
 RAR or CBR -> validate -> CBZ -> CWA -> OPDS -> KOReader
 ```
 
-I did not convert manga to KEPUB. CBZ preserves the pages, is easy to inspect and lets KOReader handle cropping and reading direction.
+I didn't convert manga to KEPUB. CBZ keeps the pages, is easy to inspect and lets KOReader crop and adjust the reading direction.
 
 ## The CBR files that were not CBR files
 
-The first real test arrived as two RAR archives. One held a comic collection and the other held three manga volumes. Together they contained 124 inner files.
+The first real test arrived as two RAR files. One had a comic collection and the other had three manga volumes. Between them they held 124 inner files.
 
-`7z` could read most of the large archive but reported an unsupported method for 17 items. I did not install another decompressor system-wide for a one-off task. I unpacked an `unrar` package inside the workspace and ran its binary from there.
+`7z` could read almost everything, but it complained about an unsupported method in 17 items of the big archive. I didn't install another decompressor system-wide for a one-off job. I unpacked an `unrar` package inside the workspace and ran its binary from there.
 
-I tested both outer archives before extracting them:
+First I tested the outer archives without extracting them:
 
 ```bash
 '<LOCAL_UNRAR>' t '<COLLECTION_ARCHIVE>.rar'
 '<LOCAL_UNRAR>' t '<MANGA_ARCHIVE>.rar'
 ```
 
-Both passed. I then validated every inner file. That exposed the amusing part: 95 were real RAR archives, while 29 were ZIP files carrying a `.cbr` extension. Renaming extensions blindly would have produced a tidy-looking collection whose labels lied about the contents.
+Both passed. Then I validated every inner file and the funny bit showed up: 95 were real RAR files, but 29 were ZIP files with a `.cbr` extension. Renaming extensions blindly would have left a collection that looked tidy in the file manager and lied about its contents.
 
-The file signature decided which extractor to use. I also removed one advertising `.url` shortcut from the extracted material. The original RAR files stayed untouched.
+The file signature decided which extractor to use. I also removed an advertising `.url` shortcut that came inside the package. The original RARs stayed untouched.
 
-I wrote a script to normalise every book. It did the following:
+I wrote a script to normalise every book. It did this:
 
 1. Detect RAR or ZIP from the contents.
 2. Extract images only.
@@ -179,19 +179,19 @@ I wrote a script to normalise every book. It did the following:
 6. Create a CBZ using `ZIP_STORED`.
 7. Add `ComicInfo.xml` with series, number, author, publisher, language and reading direction.
 
-I used `ZIP_STORED` because JPEG and PNG are already compressed. Compressing them again inside the ZIP saves little and costs time. I did not resize or re-encode the images either. The goal was to preserve the received material and leave visual fitting to the reader.
+I used `ZIP_STORED` because JPEG and PNG are already compressed. Compressing them again inside the ZIP saves little and costs time. I did not resize or re-encode the images either. I wanted to keep the material I received and leave any visual adjustment to the reader, where it belongs.
 
-The result was 124 CBZ files, 4,618 pages and about 3 GB. There were 4,568 JPEG files, 50 PNG files and 196 landscape pages. The last number matters because it includes double-page spreads.
+The result was 124 CBZ files, 4,618 pages and about 3 GB. There were 4,568 JPEG files, 50 PNG files and 196 landscape pages. Those last ones matter because they include double-page spreads.
 
-I visually inspected samples from both series, generated a SHA-256 manifest and checked all 124 files before sending them to the server.
+I looked at samples from both series, generated a SHA-256 manifest and checked all 124 files before sending them to the server.
 
 ## CWA needed one new rule, not another server
 
-The library already ran on CWA. Deploying Kavita or another service only for comics would have duplicated accounts, backups and maintenance. CWA already supports CBZ and CBR. Its automatic conversion was the problem because EPUB was configured as the target.
+The library already ran on CWA, so setting up Kavita or another service just for comics would have duplicated accounts, backups and maintenance. CWA already supports CBZ and CBR. The problem was its automatic conversion, which had EPUB as the target.
 
-Before changing it, I made consistent backups of `cwa.db`, `app.db` and `metadata.db` through SQLite's backup API. Copying a `.db` while another process is writing can capture an inconsistent state. `Connection.backup()` avoids that risk.
+Before changing it I made consistent backups of `cwa.db`, `app.db` and `metadata.db` with SQLite's backup API. Copying a `.db` while another process is writing can leave an inconsistent picture; `Connection.backup()` avoids that risk.
 
-I changed only the list of formats that should not be converted:
+The only preference I changed was the list of formats that should not be converted:
 
 ```text
 auto_convert = 1
@@ -199,9 +199,9 @@ auto_convert_target_format = epub
 auto_convert_ignored_formats = cbz,cbr
 ```
 
-Regular books continue to arrive as EPUB and generate KEPUB. Comics are imported as CBZ or CBR.
+Normal books still come in as EPUB and generate KEPUB. Comics come in as CBZ or CBR.
 
-I uploaded everything to a separate staging directory first. The transfer and verification pattern was:
+I uploaded everything to a staging directory first. The transfer and verification pattern was:
 
 ```bash
 rsync -a --info=progress2 '<READY_DIR>/' '<SERVER>:<STAGING_DIR>/'
@@ -209,17 +209,17 @@ scp '<SHA256_MANIFEST>' '<SERVER>:<STAGING_DIR>/SHA256SUMS'
 ssh '<SERVER>' "cd '<STAGING_DIR>' && sha256sum --check SHA256SUMS"
 ```
 
-The server reported 124 files and 3 GB. I still did not send all of them to ingestion. I copied one comic and one manga volume, watched the logs and queried `metadata.db`. CWA said the format was excluded from conversion and added both books as `CBZ`.
+The server confirmed 124 files and 3 GB. Even so, I did not send them all to ingestion. I copied one comic and one manga volume, watched the logs and queried `metadata.db`. CWA wrote that the format was excluded from conversion and added both as `CBZ`.
 
-Only then did the remaining 122 files enter. I counted two things every 15 seconds: CBZ rows inside Calibre and files still waiting in the ingest directory. The counters ended at `CBZ=124` and `PENDING=0`, with a healthy container.
+Only then did the other 122 go in. During the process I counted two things every 15 seconds: CBZ rows inside Calibre and pending files in the ingest folder. The counter ended at `CBZ=124` and `PENDING=0`, with the container healthy.
 
 ## The metadata proved why the pilot mattered
 
-The content imported correctly, but CWA did not understand `ComicInfo.xml` the way I expected. The first comic had an unknown author and the first manga volume treated “Volume 01” as its author.
+The content went in fine, but CWA didn't understand `ComicInfo.xml` the way I expected. The first comic showed up with an unknown author and the first manga volume took "Volume 01" as if it were the author. Funny until you have to fix it.
 
-I made another `metadata.db` backup and prepared a script with two modes. With no arguments it only built a plan and required exactly 124 unique matches. With `--apply` it called `calibredb set_metadata` for every book.
+I made another copy of `metadata.db` and wrote a script with two modes. With no arguments it only built the plan and required 124 unique matches. With `--apply` it called `calibredb set_metadata` for every book.
 
-I did not write directly into Calibre's relationship tables. I used its supported interface:
+I did not write into Calibre's relationship tables by hand. I used its official interface:
 
 ```bash
 docker exec calibre-web-automated \
@@ -234,13 +234,13 @@ docker exec calibre-web-automated \
   --field 'publisher:<PUBLISHER>'
 ```
 
-Calibre finished with 121 books in the comic series and 3 in the manga series. The `Comics` and `Manga` tags act as virtual folders in CWA and OPDS. Calibre continues to organise physical storage by author and title, which is its normal model.
+Calibre ended up with 121 books in the comic series and 3 in the manga series. The `Comics` and `Manga` tags work as virtual folders in CWA and OPDS. On disk, Calibre still organises by author and title, which is its normal model.
 
 ## Verifying the wrapper was not enough
 
-CWA rewrote the ZIP containers while applying its services and metadata. The SHA-256 of each complete CBZ therefore changed. A different hash could mean a legitimate `ComicInfo.xml` update or a damaged page.
+CWA rewrote the ZIPs when it applied its services and metadata, so the SHA-256 of each complete CBZ changed. A different hash could be a legitimate `ComicInfo.xml` change or a broken page.
 
-I opened all 124 server-side CBZ files, ran the ZIP CRC test and calculated the SHA-256 of every image inside. I then compared each page against the normalised source.
+I opened all 124 CBZ files on the server, ran the ZIP CRC test and calculated the SHA-256 of every image inside. Then I compared each page with its normalised source.
 
 ```text
 ARCHIVES_OK=124
@@ -248,15 +248,15 @@ PAGES_IDENTICAL=4618
 QUICK_CHECK=ok
 ```
 
-All 4,618 pages were byte-for-byte identical. The ZIP wrapper and metadata had changed, not the images.
+All 4,618 pages were identical byte for byte. The ZIP wrapper and the metadata had changed, not the images.
 
-I took a final snapshot of all three databases and ran `PRAGMA quick_check` again. CWA was still healthy.
+I took a final snapshot of the three databases and ran `PRAGMA quick_check` again. CWA was still healthy.
 
 ## Two profiles and an OPDS catalogue
 
-I copied only two pilot files to the Kobo, one manga volume and one comic. Together they used about 170 MB. Copying all 3 GB over USB would have defeated the point of building an on-demand path.
+I copied only two pilot files to the Kobo, one manga volume and one comic. Together they took up about 170 MB. Copying all 3 GB over USB made no sense after building an on-demand flow.
 
-KOReader received two automatic profiles:
+KOReader got two automatic profiles:
 
 | Setting | Comics | Manga |
 | --- | --- | --- |
@@ -267,32 +267,32 @@ KOReader received two automatic profiles:
 | View | One page | One page |
 | Footer | Hidden | Hidden |
 
-The profiles plugin can execute settings when a document path contains a chosen string. Books below `/Comics/` receive the first profile and books below `/Manga/` receive the second.
+The profiles plugin applies a configuration when a document path contains a given string. Books under `/Comics/` get the first profile and books under `/Manga/` get the second.
 
-I did not add automatic rotation for double-page spreads. There were 196 landscape images, but a rule that rotates every wide page can help with a spread and get in the way on a cover or an unusual composition. I left an orientation shortcut so the decision can be made while reading.
+I didn't add automatic rotation for double-page spreads. There were 196 landscape images, but a rule that rotates every wide page can get a spread right and get in the way of a cover or an unusual composition. I left an orientation shortcut so I can decide while reading.
 
-The CWA OPDS catalogue was preloaded in KOReader without a password. The user enters it on the device once. The download dialog then allows a local folder to be selected before downloading a CBZ.
+The CWA OPDS catalogue was preloaded in KOReader without a password. You enter the password on the device the first time. The download dialog lets you pick the local folder and download a CBZ.
 
-“On demand” needs one qualification here. The selected volume is downloaded in full. Pages are not streamed one at a time, and the whole collection does not download either. That middle ground is the right one for me.
+"On demand" needs one clarification here: I download the complete volume I select. Pages are not streamed one at a time and the whole collection does not come down either. For me, that middle ground is the right one.
 
 ## The warning I did not fix because it did not need fixing
 
 During ingestion, CWA tried to store checksums for KOReader progress sync and logged `no such table: book_format_checksums`.
 
-Multi-device KOReader progress sync was disabled. CWA creates that table when the feature is enabled, but the ingest processor still attempted to calculate a checksum. The warning did not affect files, OPDS, Kobo Sync or ingestion.
+KOReader progress sync between devices was disabled. CWA's code creates that table when you enable the feature, but the ingest processor tried to calculate the checksum anyway. It didn't affect the archive, OPDS, Kobo Sync or the import.
 
-I could have created the table manually to make the log quiet. That would have been the wrong fix because it would introduce schema that the application expects to manage when the feature is enabled. I documented the warning and left it alone. If I later need progress sync between two KOReader installations, I will enable it in CWA and let the application run its migration.
+I could have created the table by hand to quiet the log. That would have been a bad fix: it would add a schema that the application expects to manage when the feature is enabled. I documented the warning and left it alone. If I ever need progress sync between two KOReader installations, I will enable it in CWA and let it run its migration.
 
 ## Where the setup ended up
 
-The Kobo is still a Kobo. Novels appear in the native library, use KEPUB and keep the integration I already had. Home no longer looks like a shop window. The Utilities tab gathers controls that used to be scattered across menus.
+The Kobo is still a Kobo. Novels show up in the native library, use KEPUB and keep the integration I always had. Home no longer looks like a shop window. The Utilities tab gathers what used to be spread across menus.
 
-When I want manga, I open KOReader. I choose a volume through OPDS, save it below `/Manga/` and the profile changes the reading direction. A Western comic goes below `/Comics/` and page progression returns to left-to-right.
+When I want manga, I open KOReader. I pick a volume from OPDS, save it under `/Manga/` and the profile flips the reading direction. For a Western comic I use `/Comics/` and page progression goes back to left to right.
 
-There is a complete device backup, three server database restore points, the original packages, checksums, staging data and normalisation scripts. The source RAR files are untouched.
+There is a complete copy of the device, three restore points for the server databases, the original packages, the hashes, the staging data and the normalisation scripts. The original RARs are untouched.
 
-Installing three tools was not the most useful part. Giving each one a limited job and checking every boundary was: firmware, archive, database, network and device. If an update breaks NickelHome, I can remove it without losing KOReader. If I stop using KOReader, Nickel and Kobo Sync remain. If CWA misreads another collection, the pilot will expose it before a hundred files enter the library.
+Installing three tools was the flashy part. What really helped was giving each one a limited job and checking every boundary: firmware, archive, database, network and device. If an update breaks NickelHome, I can remove it without losing KOReader. If KOReader stops interesting me, Nickel and Kobo Sync are still there. If CWA misreads another package, the pilot will show it before a hundred files go in.
 
-That is what reversible meant in this project. It did not mean that nothing could fail. It meant that every failure had a known way out.
+To me, reversible means every failure has a known way out, even if I can't prevent something from failing.
 
 *Cover image adapted from a [CC0 photograph by freestocks.org](https://commons.wikimedia.org/wiki/File:Reading_on_an_e-book_reader_(Unsplash).jpg).*

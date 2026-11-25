@@ -10,28 +10,28 @@ lang: 'en'
 
 ## The Idea
 
-I've been wanting to centralize several areas of my life in one place for a while: **nutrition** (recipes, ingredients, costs), **habits**, **finances**, **gym** and even stoic philosophy notes. There are apps for each of these things, but none of them brings everything together or lets me customize them the way I want.
+I've wanted to put several parts of my life in one place for a while: nutrition (recipes, ingredients, costs), habits, finances, the gym, and even notes on stoic philosophy. There are apps for each of those things, but none of them brings everything together or lets me tweak it the way I want.
 
-So I decided to build it myself. **Titan Dashboard** is my personal "Life OS" project: a full-stack panel where I can manage everything from a single interface. So far I've completed the **food module** (recipes, ingredients, tags, nutritional and cost calculations) and the **authentication system**. The remaining modules (habits, finances, gym) are on the roadmap.
+So I'm building it myself. Titan Dashboard is my personal "Life OS": a full-stack panel where I can manage everything from one interface. So far I have the food module (recipes, ingredients, tags, nutritional and cost calculations) and the authentication system. Habits, finances, and the gym are still on the roadmap.
 
-This post explains **why I chose each technology**, the **architecture patterns** I've applied, the **real problems** I've solved, and the **lessons** I'm taking away.
+Here I want to explain why I picked each technology, which architecture patterns I used, the problems I ran into, and what I've learned from it.
 
 ## The Tech Stack
 
 ### Backend: Python + FastAPI
 
-**Why Python?** For me, it's the most versatile language out there. It works for backend, scripting, automation, data science, AI... It's always an option worth considering. Plus, I already had experience with Flask from previous projects, so I decided to make the jump to **FastAPI**.
+Why Python? For me it's the most versatile language around: backend, scripting, automation, data science, AI. It's always an option. I already had some experience with Flask from older projects, so the jump to FastAPI was the next step.
 
-**Why FastAPI over Flask?** Flask was my starting point, but FastAPI offers several advantages:
+And why FastAPI over Flask? Flask was my starting point, but FastAPI gives me a few things I used to set up by hand:
 
-- **Automatic validation** with Pydantic. In Flask you had to validate data manually or use external libraries. In FastAPI you define a schema and validation comes for free.
-- **Automatic documentation**. Swagger UI and ReDoc are generated automatically. In Flask you need flask-swagger or similar.
-- **Native async**. FastAPI supports `async/await` out of the box, which makes it ready for heavy I/O operations.
-- **Python type hints**. FastAPI uses them for everything: validation, serialization, documentation. You write modern Python and the framework does the work.
+- Automatic validation with Pydantic. In Flask I validated data manually or reached for external libraries; here you define a schema and validation comes with it.
+- Automatic docs. Swagger UI and ReDoc generate themselves. In Flask you need flask-swagger or something similar.
+- Native async. FastAPI supports `async/await` out of the box, which is handy for heavy I/O.
+- Python type hints. FastAPI uses them to validate, serialize, and document. You write modern Python and the framework does the rest.
 
 ### Backend Framework Comparison
 
-Before choosing, I researched the main alternatives. Here's my analysis:
+Before choosing, I looked at the main alternatives. This was my conclusion:
 
 | Framework | Language | Philosophy | Best for |
 |-----------|----------|-----------|----------|
@@ -41,13 +41,13 @@ Before choosing, I researched the main alternatives. Here's my analysis:
 | **Django** | Python | "Batteries included" (ORM, admin, auth) | Large projects with admin panel. Overkill for my case |
 | **Laravel** | PHP | Full MVC, Eloquent ORM | Traditional monolithic apps. I know it from work |
 
-**Why not Express?** I considered it because I already know JavaScript, but FastAPI gives me data validation, documentation, and type safety out of the box. With Express I'd have to set all that up manually.
+Why not Express? I considered it because I already know JavaScript, but FastAPI gives me data validation, docs, and type safety out of the box. With Express I'd have to build all that myself.
 
-**Why not Django?** Too opinionated for a personal project. Django comes with its ORM, its template system, its admin panel... I wanted total control over each piece and to build it modularly.
+Why not Django? It felt too opinionated for a personal project. Django comes with its ORM, its template system, and its admin panel, and I wanted control over every piece so I could build it module by module.
 
 ### Frontend: React + TypeScript + Tailwind
 
-**Why React?** Honestly, it's the only frontend framework I really like. But beyond personal taste, there's a practical reason: if at some point I want to build a **mobile app**, I can use **React Native** and reuse a good portion of the logic, types, and patterns I already have.
+Why React? Honestly, it's the only frontend framework I actually like. Beyond personal taste, there's a practical reason: if I ever want a mobile app, React Native lets me reuse a good chunk of the logic, types, and patterns I already have.
 
 ### Frontend Framework Comparison
 
@@ -58,21 +58,21 @@ Before choosing, I researched the main alternatives. Here's my analysis:
 | **Astro** | Content-first, islands of interactivity | Perfect for blogs (in fact I use it for this blog), but not for SPAs with lots of state |
 | **Svelte** | Compiled, no virtual DOM | Interesting, but smaller ecosystem and no React Native equivalent |
 
-**TypeScript** because I can't imagine working on a project this size without types. It catches errors before they reach the browser.
+TypeScript because I can't picture working on a project this size without types. It catches mistakes before they reach the browser.
 
-**Tailwind CSS** because it lets me prototype quickly without leaving JSX. No separate CSS files or inventing class names.
+Tailwind CSS because it lets me prototype fast without leaving JSX. No separate CSS files and no inventing class names.
 
 ### Database: SQLite
 
-For a personal project, SQLite is perfect: a single file, zero configuration, zero services running. If the project grows, migrating to PostgreSQL is trivial thanks to using SQLModel (which is SQLAlchemy under the hood).
+For a personal project, SQLite is perfect: one file, zero configuration, and no service running in the background. If it ever grows, moving to PostgreSQL is trivial because I use SQLModel, which is SQLAlchemy underneath.
 
 ### Additional Tools
 
-- **SQLModel**: ORM that combines SQLAlchemy with Pydantic. You define your models once and they serve both the database and validation.
-- **uv**: Python dependency manager. Fast and modern, replaces pip + virtualenv.
-- **Vite**: Frontend bundler. Instant hot reload.
-- **Axios**: HTTP client with interceptors to inject the JWT token automatically.
-- **React Router**: SPA navigation without page reloads.
+- SQLModel: an ORM that mixes SQLAlchemy with Pydantic. You define your models once and they work for the database and for validation.
+- uv: a Python dependency manager. Fast and modern, it replaces pip + virtualenv.
+- Vite: the frontend bundler, with instant hot reload.
+- Axios: an HTTP client with interceptors to inject the JWT token automatically.
+- React Router: SPA navigation without page reloads.
 
 ## Project Architecture
 
@@ -106,7 +106,7 @@ Dashboard/
 
 #### 1. Repository Pattern
 
-Each model has its own repository that encapsulates all database queries. Endpoints never touch `session.add()` or write SQL directly.
+Each model has its own repository, and everything that touches the database lives there. Endpoints never call `session.add()` or write SQL directly.
 
 ```python
 # In the endpoint (clean)
@@ -126,11 +126,11 @@ class RecipeRepository:
         return recipe
 ```
 
-The advantage: if tomorrow I swap SQLite for PostgreSQL, I only touch the repositories. The routes stay the same.
+If I swap SQLite for PostgreSQL tomorrow, I only touch the repositories. The routes stay the same.
 
 #### 2. Dependency Injection
 
-FastAPI automatically injects the database session and authenticated user into each endpoint:
+FastAPI injects the database session and the authenticated user into every endpoint:
 
 ```python
 @router.get("/recipes")
@@ -143,7 +143,7 @@ def get_recipes(
 
 #### 3. DTO Pattern (Schemas)
 
-Pydantic schemas to control exactly what data enters and exits the API:
+Pydantic schemas control exactly what goes into and comes out of the API:
 
 ```python
 # What the user sends (no ID, no timestamps)
@@ -161,11 +161,11 @@ class RecipeResponse(BaseModel):
     calories_per_serving: float  # Automatically calculated
 ```
 
-This prevents a user from sending fields they shouldn't (like `id` or `created_at`) and the API from returning sensitive data (like hashed passwords).
+That stops a user from sending fields they shouldn't, like `id` or `created_at`, and stops the API from returning things it shouldn't, like hashed passwords.
 
 #### 4. Computed Properties
 
-Models have `@property` that calculate data on the fly without storing it in the database:
+The models have `@property` methods that calculate data on the fly without storing it in the database:
 
 ```python
 class Recipe(SQLModel, table=True):
@@ -182,13 +182,13 @@ class Recipe(SQLModel, table=True):
         return self.total_calories / self.servings if self.servings else 0
 ```
 
-If an ingredient's price changes, the cost of all recipes updates automatically because it's always recalculated.
+If an ingredient's price goes up, the cost of every recipe updates on its own, because it's recalculated every time.
 
 ### Frontend
 
 #### 1. Provider Pattern (Context API)
 
-Authentication state is global. Any component can know if the user is logged in without passing props:
+Authentication state is global. Any component can tell whether the user is logged in without passing props around:
 
 ```tsx
 // In main.tsx: the provider "sandwich"
@@ -199,14 +199,14 @@ Authentication state is global. Any component can know if the user is logged in 
 </BrowserRouter>
 ```
 
-The order matters: `AuthProvider` uses `useNavigate` from the Router, so it has to be inside `BrowserRouter`. This was one of the first errors I had to solve.
+Order matters: `AuthProvider` uses `useNavigate` from the Router, so it has to sit inside `BrowserRouter`. That was one of the first errors I had to fix.
 
 #### 2. API Client with Interceptors
 
-A single Axios client that automatically:
+One Axios client that does two things:
 
-- **Injects the JWT token** in every request (request interceptor).
-- **Redirects to login** if it receives a 401 (response interceptor).
+- It puts the JWT token in every request (request interceptor).
+- It sends you to login on a 401 (response interceptor).
 
 ```typescript
 // Request interceptor: adds the token automatically
@@ -217,24 +217,24 @@ client.interceptors.request.use((config) => {
 });
 ```
 
-No component worries about managing tokens manually.
+No component worries about handling tokens.
 
 #### 3. Container/Presenter Pattern
 
-Complex components are split into two layers:
+I split complex components into two layers:
 
-- **Custom Hook** (`useIngredients`): All logic (API calls, loading states, errors).
-- **Visual component**: Only receives data and renders HTML.
+- A custom hook (`useIngredients`) with all the logic: API calls, loading states, and errors.
+- A visual component that only receives data and renders HTML.
 
-This reduced a 300-line page to ~80 readable lines.
+That took a 300-line page down to about 80 readable lines.
 
 ## The Food Module in Detail
 
-It's the first completed module and the most complex. It includes:
+It was the first module I finished and the most complex one. It includes:
 
 ### Tier List System for Ingredients
 
-Each ingredient has a nutritional quality rating from **F** (junk/ultra-processed) to **S** (superior):
+Every ingredient gets a nutritional quality grade, from F (junk, ultra-processed) to S (superior):
 
 | Tier | Description | Example |
 |------|-------------|---------|
@@ -247,7 +247,7 @@ Each ingredient has a nutritional quality rating from **F** (junk/ultra-processe
 
 ### Many-to-Many Relationships
 
-A recipe has many ingredients, and an ingredient appears in many recipes. This is solved with **junction tables**:
+A recipe has many ingredients, and an ingredient shows up in many recipes. That's handled with junction tables:
 
 ```
 Recipe <-> RecipeIngredient <-> Ingredient
@@ -255,23 +255,23 @@ Recipe <-> RecipeIngredient <-> Ingredient
 Recipe <-> RecipeTag <-> Tag
 ```
 
-The `RecipeIngredient` table isn't just a relationship: it stores the **quantity** of each ingredient in the recipe. This justifies having its own model instead of being a simple link table.
+`RecipeIngredient` stores the quantity of each ingredient in the recipe. That's why it has its own model instead of being a plain junction table.
 
 ### Automatic Calculations
 
-When you query a recipe, the backend automatically calculates:
+When you request a recipe, the backend calculates:
 
-- **Total cost** and **cost per serving** (based on price/kg of each ingredient).
-- **Total macronutrients** (protein, carbs, fat, calories).
-- **Macros per serving** (everything divided by the number of servings).
+- Total cost and cost per serving, using each ingredient's price per kg.
+- Total macros: protein, carbs, fat, and calories.
+- Macros per serving, divided by the number of servings.
 
-Everything is calculated on the fly with `@property`. Nothing is stored duplicated in the database.
+It all comes from `@property`. Nothing is duplicated in the database.
 
 ### Eager Loading (Avoiding the N+1 Problem)
 
-The most classic ORM performance error: if you have 100 recipes and for each one you make a query to get its ingredients, you have **201 queries** instead of 3.
+The classic ORM performance mistake: you have 100 recipes, and for each one you run a query to fetch its ingredients. That's 201 queries instead of 3.
 
-The solution is `selectinload`: you tell SQLAlchemy to load the relationships at once:
+The fix is `selectinload`, which tells SQLAlchemy to load the relationships in one go:
 
 ```python
 def _get_query_with_relations(self):
@@ -283,68 +283,68 @@ def _get_query_with_relations(self):
     )
 ```
 
-100 recipes with all their ingredients and tags: **3 queries**.
+100 recipes with all their ingredients and tags: 3 queries.
 
 ## Security
 
 ### JWT Authentication
 
-The flow is straightforward:
+The flow is simple:
 
 1. The user logs in with email and password.
-2. The backend verifies with **bcrypt** (salted hash, irreversible).
-3. If correct, it generates a **JWT** signed with HS256.
+2. The backend checks the password with bcrypt (salted hash, irreversible).
+3. If it matches, it generates a JWT signed with HS256.
 4. The frontend stores the token and sends it with every request.
-5. The backend validates the token signature without querying the database.
+5. The backend validates the signature without querying the database.
 
 ### Security Decisions
 
-- **Generic error messages**: Always "Incorrect email or password", never "Email not found". This prevents an attacker from discovering which emails are registered (User Enumeration Attack).
-- **bcrypt with salt**: Each password has a unique random salt. Even if two users have the same password, the hashes are different.
-- **Environment variables**: The `SECRET_KEY` is never in the code. It lives in `.env`.
+- Generic error messages: always "Incorrect email or password", never "Email not found". That way an attacker can't figure out which emails are registered (User Enumeration Attack).
+- bcrypt with salt: every password gets a different random salt. Even if two users pick the same password, the hashes don't match.
+- Environment variables: `SECRET_KEY` isn't in the code. It lives in `.env`.
 
 ## Problems I Had and How I Solved Them
 
 ### Navigation That Destroyed the App
 
-I started using HTML `<a href="/register">` tags to navigate. In an SPA like React, that reloads the entire page, destroys the state, and feels slow. The solution: using `<Link to="/register">` from React Router.
+I started navigating with plain HTML `<a href="/register">` tags. In an SPA like React that reloads the whole page, wipes the state, and feels slow. I switched to `<Link to="/register">` from React Router.
 
 ### The Provider Sandwich
 
-When implementing `AuthContext`, I got errors because `AuthProvider` was trying to use `useNavigate` (from Router), but it was placed **outside** `BrowserRouter` in the component tree. The correct order is: Router wraps AuthProvider, which wraps App.
+When I set up `AuthContext`, I got an error because `AuthProvider` was trying to use `useNavigate`, which comes from the Router, but it was sitting outside `BrowserRouter`. The right order is Router wrapping AuthProvider, and AuthProvider wrapping App.
 
 ### The `flush()` vs `commit()` Problem
 
-When creating a recipe, I needed the ID to create rows in the `RecipeIngredient` junction table. But after `session.add()`, the ID is `None`. The solution is `session.flush()`: it temporarily saves to the database to get the ID, but without committing. If something fails afterwards, you can rollback.
+When I created a recipe, I needed the ID for the `RecipeIngredient` rows. But after `session.add()`, the ID is `None`. I fixed it with `session.flush()`: it writes to the database to get the ID without committing, so I can still roll back if something fails later.
 
 ### Silent 401s
 
-At first, when the token expired, requests failed with a 401 and the UI did nothing. I added an Axios interceptor that detects any 401 and automatically redirects to login, cleaning up the old token.
+At first, when the token expired, requests came back with a 401 and the UI just sat there. I added an Axios interceptor that catches any 401, clears the old token, and redirects to login.
 
 ### ESLint Screaming About Context
 
-Vite complained with "Fast refresh only works when a file only exports components" because `AuthContext.tsx` exported both the `AuthProvider` component and the `useAuth` hook. Pragmatic solution: `// eslint-disable-next-line react-refresh/only-export-components`.
+Vite complained with "Fast refresh only works when a file only exports components" because `AuthContext.tsx` exported both the `AuthProvider` component and the `useAuth` hook. The pragmatic fix: `// eslint-disable-next-line react-refresh/only-export-components`.
 
 ## What's Next
 
-The food module is complete. Next steps:
+The food module is done. Next up:
 
-- **Habits module**: Habit CRUD, streaks, statistics.
-- **Finance module**: Expense and income tracking.
-- **Gym module**: Routines, progression, logs.
-- **AI integration**: Using the Gemini API for automatic nutritional analysis and reading nutrition labels from photos.
-- **Possible mobile app**: With React Native, reusing types and logic from the web frontend.
+- Habits module: habit CRUD, streaks, and statistics.
+- Finance module: expense and income tracking.
+- Gym module: routines, progression, and logs.
+- AI integration: using the Gemini API to analyze nutrition automatically and read labels from photos.
+- A possible mobile app: React Native, reusing types and logic from the web frontend.
 
 ## What I'm Taking Away
 
-Building this project has taught me more than any tutorial:
+This project has taught me more than any tutorial:
 
-- **Real software architecture**: Repository Pattern, DTOs, Dependency Injection, Computed Properties. Patterns you use in production, not in exercises.
-- **Thinking about data**: Designing Many-to-Many relationships, avoiding N+1, knowing when to use `flush()` vs `commit()`.
-- **Professional frontend**: Context API, HTTP interceptors, separation of concerns, strict TypeScript.
-- **Security from day one**: Hashing with bcrypt, JWTs, generic error messages, environment variables.
+- Real software architecture: Repository Pattern, DTOs, Dependency Injection, Computed Properties. Patterns you use in production, not in exercises.
+- Thinking about data: designing many-to-many relationships, avoiding N+1, and knowing when to use `flush()` and when to use `commit()`.
+- A more professional frontend: Context API, HTTP interceptors, separation of concerns, and strict TypeScript.
+- Security from day one: bcrypt, JWTs, generic error messages, and environment variables.
 
-The most important thing: I went from having "code that works" to having **software architecture**. And that's a difference you can feel.
+I went from having "code that works" to having software architecture, and it shows.
 
 ---
 

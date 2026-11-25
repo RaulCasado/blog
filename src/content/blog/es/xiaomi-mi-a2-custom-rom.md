@@ -11,185 +11,146 @@ lang: 'es'
 
 ## Actualización: 7 de septiembre de 2026
 
-Este post lo escribí en febrero. Siete meses después decidí actualizar el teléfono, y lo que iba a ser una tarde tranquila se convirtió en dos días peleándome con un móvil que se negaba a arrancar. Al final resultó ser **una sola línea de un fichero de configuración**, pero para llegar ahí tuve que descartar media docena de teorías equivocadas.
+Escribí esto en febrero. Siete meses después me lié a actualizar el teléfono, y lo que iba a ser una tarde se convirtió en dos días de pelea con un móvil que se negaba a arrancar. Al final era **una sola línea de un fichero de configuración**. El problema fue llegar hasta ella: por el camino descarté media docena de teorías que no tenían nada que ver.
 
-Dejo el post original íntegro más abajo. Esto es lo que pasó después.
+El post original sigue más abajo. Esto es lo que vino después.
 
 ### El punto de partida
 
-Seguía con LineageOS 18.1, una build no oficial de diciembre de 2023. Android 11. Funcionaba bien, pero llevaba dos años sin un parche de seguridad y empezaba a notarse.
+El teléfono seguía con LineageOS 18.1, una build no oficial de diciembre de 2023 y Android 11. No iba mal, pero dos años sin parche de seguridad se notan.
 
-Primera lección, y me la llevé antes de tocar nada: **comprueba qué tienes instalado de verdad**. Yo daba por hecho que tenía una versión más nueva. Un `getprop ro.build.display.id` me sacó de dudas en un segundo. Llevaba meses equivocado sobre mi propio teléfono.
+Antes de tocar nada me llevé la primera lección: **hay que comprobar lo que tienes instalado, no lo que crees que tienes**. Yo estaba seguro de llevar una versión más nueva. `getprop ro.build.display.id` me bajó a la realidad en un segundo. Llevaba meses equivocado sobre mi propio móvil, que tampoco es tan raro.
 
-Después de comparar opciones me decidí por **ArrowOS**: seguía teniendo builds oficiales para `jasmine_sprout` y las críticas eran buenas.
+Miré varias opciones y elegí **ArrowOS** por dos motivos: seguía publicando builds oficiales para `jasmine_sprout` y las críticas eran buenas.
 
 ### Antes de seguir: qué es una partición, y por qué esto lo explica todo
 
-Aquí conviene parar, porque todo lo que viene después depende de entender esto, y en el post
-original lo pasé por encima.
+Vale, aquí toca parar. Todo lo que viene después se entiende mejor sabiendo esto, y en el post de febrero lo expliqué de pasada.
 
-La memoria interna de un móvil **no es un disco con carpetas**, como el de un ordenador. Es un
-único chip de memoria (una eMMC, en este caso de 64 GB) que viene **dividido de fábrica en trozos
-de tamaño fijo llamados particiones**. Cada trozo tiene un trabajo concreto y el reparto no se
-puede cambiar sin reescribir la tabla de particiones, que es una operación con muchas papeletas
-de dejarte el móvil muerto para siempre. En el Mi A2 hay **69 particiones**. La mayoría no las
-toca nadie nunca.
+La memoria de un móvil **no funciona como un disco con carpetas** al estilo del ordenador. Es un chip, una eMMC de 64 GB en este caso, y viene **partido de fábrica en trozos de tamaño fijo: las particiones**. Cada trozo cumple una función. Mover ese reparto significa reescribir la tabla de particiones, y ahí te la juegas a dejar el teléfono inservible. El Mi A2 tiene **69 particiones**, aunque la mayoría no las toca nadie jamás.
 
 ![Mapa de particiones del Mi A2: los slots A y B duplicados, la userdata compartida, y las particiones que no existen en este dispositivo](../../../assets/blog/mi-a2-partitions.svg)
 
-Las cuatro que importan para esta historia:
+Las que importan en esta historia son cuatro:
 
-- **`boot`** — lleva el kernel de Linux y el ramdisk inicial. En este móvil también lleva dentro
-  el recovery, y ahora veremos por qué eso es raro.
-- **`system`** — Android en sí: el framework, las apps del sistema, las bibliotecas. Se monta en
-  **solo lectura**, y por eso una app normal no puede modificar el sistema.
-- **`vendor`** — todo lo específico del fabricante y del chip: los drivers de Qualcomm, el firmware
-  del WiFi, y —esto será importante— **el fichero `fstab` que dice cómo hay que montar cada
-  partición**.
-- **`userdata`** — tus datos: apps instaladas, fotos, ajustes, cuentas. Es con diferencia la más
-  grande, unos 50 GB de los 64.
+- **`boot`**: aquí van el kernel de Linux y el ramdisk inicial. En este móvil también esconde el recovery, y eso ya te adelanto que no es lo normal.
+- **`system`**: el Android de verdad, con su framework, sus apps de sistema y sus bibliotecas. Va montada en **solo lectura**, así que una app corriente no puede escribir ahí.
+- **`vendor`**: la parte del fabricante y del chip. Drivers de Qualcomm, firmware del WiFi y, ojo con esto, **el `fstab`, el fichero que dice cómo se monta cada partición**.
+- **`userdata`**: lo tuyo. Apps, fotos, ajustes, cuentas. Es la más grande de lejos, unos 50 GB de los 64.
 
-Y luego están las que ni sabía que existían hasta que me puse a mirar: `modem` (el firmware del
-módem 4G), `persist` (calibración de sensores y cámara, que si se borra te quedas sin
-autorrotación), `vbmeta` (firmas del arranque verificado), `misc` (donde el bootloader anota qué
-slot arrancar), y una docena de particiones del arranque temprano de Qualcomm con nombres
-crípticos: `xbl`, `abl`, `tz`, `hyp`, `rpm`.
+Y luego hay un montón que ni sabía que existían: `modem`, con el firmware del 4G; `persist`, donde vive la calibración de sensores y cámara (si la borras, adiós autorrotación); `vbmeta`, con las firmas del arranque verificado; `misc`, donde el bootloader apunta el slot que toca; y varias del arranque temprano de Qualcomm con nombres sacados de un generador de contraseñas: `xbl`, `abl`, `tz`, `hyp`, `rpm`.
 
 ### Partición y sistema de ficheros no son lo mismo
 
-Esta distinción es exactamente donde se me escapó el problema durante dos días, así que la explico
-despacio.
+Esta diferencia es la que me tuvo dos días despistado, así que voy a explicarla sin prisa.
 
-Una **partición** es el espacio reservado: "desde este byte hasta este otro, esto se llama
-userdata". Es un contenedor vacío.
+Una **partición** es el sitio reservado. Un contenedor: de este byte a este otro, y aquí dentro va userdata.
 
-Un **sistema de ficheros** es cómo se organizan los datos *dentro* de ese contenedor: dónde está
-el índice, cómo se apuntan los directorios, cómo se marca el espacio libre. Es un formato, igual
-que un `.pdf` y un `.docx` son formas distintas de guardar un documento.
+Un **sistema de ficheros** es la forma de colocar cosas dentro de ese contenedor. Dónde queda el índice, cómo se enlazan los directorios, cómo se sabe qué está libre. Es un formato, como `.pdf` y `.docx` son dos maneras distintas de guardar un documento.
 
-Una partición puede tener cualquier sistema de ficheros dentro, pero **quien la vaya a leer tiene
-que saber cuál es**. Es como una cinta VHS y un DVD: los dos son "una película", pero si metes el
-DVD en el vídeo no pasa nada. No está roto ninguno de los dos. Simplemente el aparato no sabe leer
-ese formato.
+Dentro de una partición cabe cualquier sistema de ficheros, pero **el que la lee tiene que saber cuál es**. Piensa en un VHS y un DVD: los dos son "una peli", pero como metas el DVD en el vídeo, no ves nada. No hay nada roto; el aparato no sabe leer ese formato.
 
-Los dos que aparecen en esta historia:
+En esta historia salen dos:
 
-- **ext4** — el sistema de ficheros estándar de Linux desde 2008. Maduro, fiable, aburrido en el
-  buen sentido. Es lo que usan la mayoría de ROMs de Android para `system`, `vendor` y `userdata`.
-- **f2fs** — *Flash-Friendly File System*, creado por Samsung en 2012 específicamente para memoria
-  flash. En teoría rinde mejor en móviles, porque está diseñado alrededor de cómo funciona
-  físicamente la memoria NAND. Algunas ROMs lo prefieren para `userdata`.
+- **ext4**: el de siempre en Linux, desde 2008. Serio, probado y aburrido, que aquí es un elogio. La mayoría de ROMs de Android lo usan para `system`, `vendor` y `userdata`.
+- **f2fs**: *Flash-Friendly File System*. Lo hizo Samsung en 2012 pensando en memoria flash. Sobre el papel va mejor en un móvil porque está diseñado según cómo funciona la NAND. Hay ROMs que lo eligen para `userdata`.
 
-Ninguno es "el bueno". Lo que importa es que **coincida lo que hay dentro de la partición con lo
-que el sistema espera encontrar**.
+Ninguno es el bueno. La gracia está en que **lo de dentro de la partición y lo que el sistema espera se correspondan**.
 
 ### Y ahora sí: qué son las particiones A/B
 
-El Mi A2 es un dispositivo **A/B**, también llamado *seamless updates*. Google lo introdujo con
-Android 7 y es obligatorio en los móviles del programa Android One.
+El Mi A2 es un dispositivo A/B, de esos que llaman de actualizaciones sin interrupción. Google lo estrenó con Android 7 y es obligatorio en Android One.
 
-La idea: en vez de tener una `system`, tienes **dos copias completas** — `system_a` y `system_b`.
-Lo mismo con `boot` y `vendor`. El móvil arranca desde uno de los dos juegos (el *slot activo*)
-mientras el otro queda de reserva.
+En lugar de una `system`, hay **dos copias**, `system_a` y `system_b`. Pasa lo mismo con `boot` y `vendor`. Arrancas desde un juego (el *slot activo*) y el otro se queda esperando.
 
-Cuando llega una actualización, no se instala encima del sistema que estás usando: **se escribe
-en el slot inactivo**, en segundo plano, mientras tú sigues usando el móvil con normalidad. Al
-reiniciar, el bootloader cambia el slot activo y arrancas ya actualizado. Si la actualización
-está rota y no arranca, el bootloader **vuelve solo al slot anterior**, que sigue intacto.
+Cuando cae una actualización, no se instala sobre lo que estás usando: **se escribe en el slot que no está activo**, mientras tú sigues a lo tuyo. Al reiniciar, el bootloader cambia de slot y ya tienes la versión nueva. Si algo ha salido mal y no arranca, **vuelve al slot de antes**, que está intacto.
 
-Es un diseño elegante y tiene tres consecuencias prácticas que me afectaron directamente:
+Todo muy bonito, pero tiene tres efectos que me tocaron de cerca:
 
-1. **No hay partición de recovery.** Como ya hay dos copias de todo, meter dos recovery más era
-   demasiado espacio. Así que el recovery vive **dentro de `boot`**. Por eso más adelante flasheo
-   TWRP a `boot`, y por eso puedo arrancarlo en RAM con `fastboot boot` sin instalar nada.
-2. **`userdata` NO está duplicada.** Solo hay una, compartida por los dos slots. Tiene sentido: no
-   querrías que actualizar el sistema te dejara con las fotos de la semana pasada. Pero significa
-   que **si `userdata` está mal, da igual el slot al que vayas: el problema te sigue**. Esto es
-   exactamente lo que me pasó, y explica por qué reflashear el sistema una y otra vez no arreglaba
-   nada.
-3. **El bootloader lleva un contador de intentos por slot.** Si un slot falla varias veces
-   seguidas, se declara no arrancable y salta al otro. Volveré a esto, porque me costó horas.
+1. **No existe una partición de recovery.** Con dos copias de cada cosa, meter dos recovery era tirar espacio, así que el recovery va **dentro de `boot`**. De ahí que flashee TWRP en `boot` y que pueda probarlo en RAM con `fastboot boot` sin instalar nada.
+2. **`userdata` no se duplica.** Es una sola, compartida. Tiene toda la lógica: no querrías que una actualización te dejara sin las fotos de la semana pasada. Pero también implica que **si `userdata` está mal, cambiar de slot no sirve de nada**. El problema viaja contigo. Eso fue justo lo que me pasó, y por eso reflashear el sistema no cambiaba nada.
+3. **El bootloader cuenta los intentos de cada slot.** Si uno falla varias veces, lo marca como no arrancable y se va al otro. Ya volveré a esto, porque me robó unas cuantas horas.
 
 ### Error 7, o cuando la ROM pide particiones que no existen
 
-Descargué ArrowOS 13.1, verifiqué el checksum, hice backup, y al hacer el sideload:
+Bajé ArrowOS 13.1, comprobé el checksum e hice backup. Al lanzar el sideload:
 
 ```
 Error 7 (kInstallDeviceOpenError)
 ```
 
-Probé con el Lineage Recovery. Mismo error. Flasheé un TWRP nuevo. Mismo error.
+Probé con Lineage Recovery: igual. Puse un TWRP nuevo: igual.
 
-En vez de seguir dando palos de ciego, extraje el `payload.bin` del zip con `payload_dumper` y miré qué particiones esperaba encontrar. Ahí estaba:
+En vez de seguir probando a ciegas, saqué el `payload.bin` con `payload_dumper` y miré qué esperaba encontrar el paquete. Esto:
 
 ```
 boot, system, vendor, product, system_ext, odm
 ```
 
-Y las que mi teléfono tiene físicamente:
+Y esto es lo que tiene mi móvil:
 
 ```
 boot, system, vendor
 ```
 
-`product`, `system_ext` y `odm` **no existen en el Mi A2**. Es un móvil de 2018, salió con Android 8.1, antes de que esas particiones fueran estándar. Y tampoco soporta particiones dinámicas, así que no se pueden crear sobre la marcha. `update_engine` intentaba abrir tres dispositivos de bloque inexistentes y se rendía.
+`product`, `system_ext` y `odm` **no existen en el Mi A2**. Es de 2018, vino con Android 8.1 y por entonces esas particiones todavía no eran la norma. Tampoco admite particiones dinámicas, así que no se pueden crear a posteriori. `update_engine` intentaba abrir tres dispositivos que no están y se daba por vencido.
 
-Lo comprobé listando `/dev/block/bootdevice/by-name/` entero. Otros usuarios reportaban lo mismo en XDA, con la coletilla de "con la 12.1 no pasa". Un fallo de empaquetado de esa build concreta.
+Lo comprobé listando entero `/dev/block/bootdevice/by-name/`. En XDA había más gente con el mismo error y el mismo comentario: "con la 12.1 no pasa". Era un fallo de empaquetado de esa build.
 
 ### Segundo intento: ArrowOS 12.1
 
-Esta vez miré el manifiesto **antes** de flashear nada. Solo `boot`, `system` y `vendor`, con tamaños que cuadraban. Build limpia para este hardware.
+Esta vez abrí el manifiesto **antes** de flashear. Solo `boot`, `system` y `vendor`, y los tamaños encajaban. Una build pensada para este hardware.
 
-La instalación fue impecable. "Step 1/2, Step 2/2, Done processing script file". Sin un solo error.
+La instalación salió redonda: "Step 1/2, Step 2/2, Done processing script file". Ni un error.
 
-Reinicié. Logo de ArrowOS. Y ahí se quedó.
+Reinicié, salió el logo de ArrowOS y ahí se plantó.
 
 ### El desvío tonto: a fastboot le faltaba un binario
 
-Antes de eso hice un `fastboot -w` para limpiar userdata, y me encontré con esto:
+Antes de eso había hecho un `fastboot -w` para limpiar userdata y me topé con esto:
 
 ```
 Erasing 'userdata'   OKAY
 mke2fs failed with status 1
 ```
 
-El borrado funcionaba, pero la reconstrucción del sistema de ficheros no. Resulta que **al paquete `fastboot` de Debian/Ubuntu le falta el binario `mke2fs`** que debería traer empaquetado en `/usr/lib/android-sdk/platform-tools/`. No es culpa del móvil ni de la ROM: es un bug de empaquetado de la distro.
+El borrado iba, pero reconstruir el sistema de ficheros no. Resulta que **el paquete `fastboot` de Debian/Ubuntu no trae el binario `mke2fs`** que debería estar en `/usr/lib/android-sdk/platform-tools/`. No era el móvil ni la ROM: era un fallo de empaquetado de la distribución.
 
-Lo resolví construyendo a mano una imagen ext4 del tamaño exacto de la partición con el `mke2fs` del sistema y flasheándola con `fastboot flash userdata`. Media hora perdida en algo que no tenía nada que ver con el problema real.
+Lo apañé creando una imagen ext4 del tamaño exacto de la partición con el `mke2fs` del sistema y flasheándola con `fastboot flash userdata`. Media hora tirada por algo que no tenía relación con el problema real.
 
 ### El contador de reintentos que no sabía que existía
 
-En algún momento el teléfono empezó a mostrarme pantallas contradictorias: "Can't load Android system", y a veces decía que el slot activo era el B cuando yo había instalado todo en el A.
+En algún punto el teléfono empezó a enseñarme pantallas que se contradecían: "Can't load Android system", y a veces decía que el slot activo era el B, cuando yo lo había instalado todo en el A.
 
-Esto me tuvo dando vueltas un buen rato hasta que miré:
+Le di vueltas un buen rato hasta que se me ocurrió mirar:
 
 ```bash
 fastboot getvar slot-retry-count:a
 # slot-retry-count:a: 0
 ```
 
-En un dispositivo A/B, el bootloader te da un número limitado de intentos de arranque por slot. Cuando se agotan, **cambia solo al otro slot**, que en mi caso no tenía ningún sistema. De ahí las pantallas raras: yo creía estar depurando ArrowOS y el teléfono estaba intentando arrancar una partición vacía.
+En A/B, el bootloader concede un número finito de intentos por slot. Cuando se acaban, **se cambia solo al otro**, y el otro en mi caso estaba vacío. Por eso las pantallas raras: yo pensaba que estaba depurando ArrowOS y el teléfono intentaba arrancar la nada.
 
-El arreglo es de una línea, y es de esas cosas que si no las sabes te pueden costar horas:
+Se arregla con una línea, de esas que si no conoces te cuestan la tarde:
 
 ```bash
 fastboot set_active a   # además de fijar el slot, resetea el contador a 7
 ```
 
-Si estás depurando un arranque que falla, resetea ese contador **antes** de sacar conclusiones sobre la ROM. Yo llegué a descartar builds que probablemente estaban bien.
+Si estás peleándote con un arranque que falla, pon ese contador a cero **antes** de juzgar la ROM. Yo descarté builds que seguramente estaban bien.
 
 ### 768 MB, el límite del que nadie te avisa
 
-Para descartar que quedaran restos mezclados de la 13.1, extraje `boot.img`, `system.img` y `vendor.img` del payload de la 12.1 y los flasheé directamente por fastboot, saltándome el instalador.
+Para asegurarme de que no quedaban restos de la 13.1, saqué `boot.img`, `system.img` y `vendor.img` del payload de la 12.1 y los flasheé a pelo por fastboot, sin instalador.
 
-`boot` y `vendor` fueron bien. `system` (3 GB) se quedó colgado. Sin error, sin timeout, sin nada. El comando simplemente no terminaba nunca.
+`boot` y `vendor` entraron. `system`, que son 3 GB, se quedó ahí. Ni error, ni timeout, ni nada. El comando no acababa nunca.
 
 ```bash
 fastboot getvar max-download-size
 # max-download-size: 805306368   → 768 MB
 ```
 
-El bootloader no puede recibir más de 768 MB de una tacada. La solución es convertir la imagen a formato *sparse*, que trocea el envío:
+El bootloader no traga más de 768 MB de golpe. Hay que pasar la imagen a formato *sparse*, que la parte en trozos:
 
 ```bash
 sudo apt install android-sdk-libsparse-utils
@@ -197,43 +158,43 @@ img2simg system.img system_sparse.img
 fastboot flash system system_sparse.img
 ```
 
-Lo que me molesta de este caso no es el límite, es que **fastboot no diga nada**. Se queda esperando en silencio y tú asumes que va lento.
+Lo que me cabrea no es el límite, es que **fastboot se calle**. Se queda ahí, tú piensas que va lento, y no hay manera de saber que se ha atascado.
 
 ### Logs que descartaban todo menos lo importante
 
-Con las particiones ya limpias y verificadas, el contador a 7, y userdata reformateada: seguía sin arrancar. Diez minutos en el logo. Veinte. Nada.
+Con las particiones limpias, el contador en 7 y userdata recién formateada, seguía sin arrancar. Diez minutos de logo. Veinte. Nada.
 
-Necesitaba logs. El problema es que en un móvil que no arranca no puedes usar `adb` normal, y el logcat vive solo en la RAM de esa sesión, así que reiniciar a TWRP para investigar te borra justo lo que quieres ver.
+Hacían falta logs, pero en un móvil que no arranca `adb` normal no sirve de mucho. El logcat vive en la RAM de esa sesión, así que reiniciar a TWRP para mirar te borra justo lo que quieres ver.
 
-Lo único que sobrevive a un reinicio es el log del kernel, en `pstore`. Para leerlo usé un truco que me pareció elegante:
+Lo único que aguanta un reinicio es el log del kernel, en `pstore`. Se lee con este truco:
 
 ```bash
 fastboot boot twrp.img   # arranca TWRP en RAM, sin flashear nada
 adb pull /sys/fs/pstore/console-ramoops-0
 ```
 
-El log se cortaba limpiamente sobre el segundo 17. Sin panic. Sin error. Sin nada.
+El log terminaba limpiamente en el segundo 17. Sin panic, sin error, sin pista.
 
-Lo repetí con el cable USB desconectado durante el arranque, por si el controlador USB se colgaba al hablar con el PC. Idéntico.
+Repetí la operación con el cable USB desconectado, por si el controlador se colgaba al hablar con el PC. Mismo resultado.
 
-Eso me dejó dos datos: **el kernel arranca perfectamente**, y el cuelgue ocurre después, ya en la inicialización de Android, que no queda registrada ahí. Mientras tanto `adb devices` mostraba el teléfono como `unauthorized` de forma estable, sin desconexiones. Es decir: `adbd` estaba corriendo. El arranque llegaba lejos y se paraba.
+Eso dejaba dos cosas claras: **el kernel arranca bien** y el problema aparece después, en la parte de Android que ya no queda en ese log. Mientras tanto, `adb devices` veía el móvil como `unauthorized` sin desconectarse. O sea, `adbd` estaba vivo. El arranque llegaba lejos, pero se quedaba ahí.
 
 ### La causa real era un sistema de ficheros
 
-Al día siguiente, con el teléfono en TWRP, intenté montar `/data` para escribir manualmente la clave de ADB y poder sacar un logcat en vivo. Y me salió esto:
+Al día siguiente, ya en TWRP, quise montar `/data` para meter a mano la autorización de ADB y poder sacar un logcat en directo. Me contestó esto:
 
 ```
 mount: '/dev/block/bootdevice/by-name/userdata'->'/data': No such device
 ```
 
-"No such device" suena a partición corrupta. No lo era. Miré el superbloque en crudo:
+"No such device" suena a partición rota. No lo estaba. Miré el superbloque tal cual:
 
 ```bash
 blkid /dev/block/mmcblk0p69
 # TYPE="f2fs"
 ```
 
-Y luego monté la partición `vendor` en solo lectura para leer el fstab de la propia ROM instalada:
+Después monté `vendor` en lectura para leer el fstab de la ROM que llevaba instalada:
 
 ```bash
 mount -o ro /dev/block/bootdevice/by-name/vendor_a /vendor
@@ -244,20 +205,20 @@ cat /vendor/etc/fstab.qcom
 /dev/block/bootdevice/by-name/userdata  /data  ext4  ...  wait,check,formattable,fileencryption=ice
 ```
 
-**ext4.** La partición estaba en **f2fs**.
+**ext4.** Y la partición estaba en **f2fs**.
 
-Ese era todo el problema. `init` intentaba montar `/data` como ext4, no podía, y sin `/data` no hay Zygote, ni SystemServer, ni launcher. El kernel arrancaba perfecto (por eso el log limpio), `adbd` levantaba desde el ramdisk (por eso el `unauthorized`), y ahí se quedaba para siempre.
+Ahí estaba todo. `init` quería montar `/data` como ext4, no podía, y sin `/data` no hay Zygote, ni SystemServer, ni launcher. El kernel iba perfecto (de ahí el log limpio), `adbd` salía del ramdisk (de ahí el `unauthorized`) y el arranque se quedaba clavado.
 
-El f2fs venía heredado de LineageOS 18.1. Y aquí está el detalle que hizo que sobreviviera a todo: **los "format data" y los factory reset reformatean manteniendo el tipo de sistema de ficheros existente**. Da igual cuántas veces resetees. Nunca lo iba a arreglar.
+El f2fs lo arrastraba de LineageOS 18.1. Y lo peor es que **los "format data" y los factory reset reformatean conservando el sistema de ficheros que ya hay**. Puedes resetear mil veces: no lo ibas a arreglar así.
 
-Y el motivo de que el error fuera tan poco informativo: el kernel del TWRP oficial para este dispositivo **no lleva soporte f2fs compilado**. Se ve en un segundo:
+¿Y por qué el error no decía nada útil? Porque el kernel del TWRP oficial para este móvil **no lleva f2fs compilado**. Se comprueba en un segundo:
 
 ```bash
 cat /proc/filesystems
 # ext3, ext2, ext4, vfat, msdos... y ni rastro de f2fs
 ```
 
-Cuando el kernel no conoce un sistema de ficheros, `mount` devuelve `ENODEV`, que se imprime como "No such device". No significa que el dispositivo no exista. Significa que no sabe qué hacer con él.
+Cuando el kernel no conoce un sistema de ficheros, `mount` devuelve `ENODEV` y lo imprime como "No such device". No quiere decir que el dispositivo no exista; quiere decir que no sabe qué hacer con él.
 
 ### El arreglo, después de dos días
 
@@ -268,9 +229,9 @@ fastboot set_active a
 fastboot reboot
 ```
 
-Usé el `mke2fs` que trae el propio TWRP, porque su perfil de `/etc/mke2fs.conf` es el conservador de Android: sin `64bit` ni `metadata_csum`, que es justo lo que espera un kernel de Android 12 en hardware de 2018.
+Usé el `mke2fs` de TWRP porque su `/etc/mke2fs.conf` trae el perfil conservador de Android: sin `64bit` ni `metadata_csum`, que es lo que espera un kernel de Android 12 en un cacharro de 2018.
 
-Cuatro minutos de primer arranque —normal después de formatear `/data`, porque hay que crear toda la estructura y aplicar el cifrado— y apareció el asistente de bienvenida.
+El primer arranque tardó cuatro minutos (normal al formatear `/data`, hay que crear la estructura y aplicar el cifrado) y salió el asistente de bienvenida.
 
 ```
 ro.arrow.version = Arrow-v12.1-jasmine_sprout-OFFICIAL-20221119-VANILLA
@@ -280,77 +241,41 @@ sys.boot_completed = 1
 
 ### Cómo supe que ext4 era lo correcto, y no al revés
 
-Un matiz que merece la pena, porque tenía dos formas de resolver el desajuste y solo una era
-válida.
+Había dos maneras de resolver el desajuste y solo una valía. Merece la pena contarlo.
 
-El conflicto era: la partición en f2fs, el fstab pidiendo ext4. En principio se arregla cambiando
-cualquiera de los dos lados. Podría haber editado el fstab para que pidiera f2fs, y dejar la
-partición como estaba.
+El conflicto: partición en f2fs, fstab pidiendo ext4. En teoría puedes cambiar cualquiera de los dos. Podría haber editado el fstab para que pidiera f2fs y dejar la partición tranquila.
 
-No se puede, por tres razones:
+No cuela, por tres motivos:
 
-1. **`vendor` se monta en solo lectura**, y no por capricho: forma parte de la imagen que la ROM
-   verifica al arrancar. Tocarla es meterse en el terreno del arranque verificado.
-2. Aunque lograra escribir ahí, **el siguiente cambio de ROM me lo pisaría**, y volvería el mismo
-   problema sin recordar por qué.
-3. Y la razón de fondo: el fstab **no es una preferencia, es una declaración de lo que esa ROM
-   sabe manejar**. Si ArrowOS 12.1 dice ext4, es que se compiló con soporte ext4 para `userdata`.
-   Nada garantiza que su kernel lleve f2fs compilado. Obligarla a montar algo que quizá no sabe
-   leer es cambiar un fallo conocido por uno desconocido.
+1. **`vendor` va en solo lectura**, y no es un capricho: forma parte de la imagen que la ROM comprueba al arrancar. Tocarla es meterse en el arranque verificado.
+2. Aunque consiguiera escribir, **la siguiente ROM me lo pisaría** y volvería al mismo sitio sin acordarme de por qué.
+3. Y lo de fondo: el fstab **no es un gusto, es lo que esa ROM sabe montar**. Si ArrowOS 12.1 pone ext4, es porque se compiló con ext4 para `userdata`. No hay nada que asegure que su kernel lleve f2fs. Forzarlo es cambiar un fallo conocido por otro que no conoces.
 
-Así que la partición se adapta a la ROM, no al revés. **El fstab de la ROM instalada es la fuente
-de la verdad**, y esa es la regla que me llevo.
+Por eso la partición se adapta a la ROM y no al contrario. **El fstab de la ROM instalada manda**, y esa es la regla que me quedo.
 
 ### Lo que no hice, y por qué
 
-Documentar los caminos descartados me parece tan útil como documentar el que funcionó, porque
-cuando estás atascado la mitad del trabajo es decidir qué **no** vas a intentar.
+Contar los caminos que descarté me parece tan útil como contar el que funcionó. Cuando estás atascado, la mitad del trabajo es decidir qué **no** vas a intentar.
 
-**No escribí la clave de ADB a mano en `/data/misc/adb/adb_keys`.** Era mi plan estrella para
-sacar un logcat en vivo: si pre-autorizo el PC, en cuanto arranque `adbd` puedo conectarme aunque
-el sistema se cuelgue después. Buena idea, imposible de ejecutar: para escribir en `/data` hay que
-montarla, y no montaba. La idea moría en el primer paso. Lo gracioso es que el motivo por el que
-no podía montarla **era exactamente el problema que buscaba diagnosticar**.
+No escribí a mano la autorización de ADB en `/data/misc/adb/adb_keys`. Era mi idea estrella para tener un logcat en vivo: dejo el PC pre-autorizado, y en cuanto arranque `adbd` me conecto aunque el sistema se cuelgue luego. Muy bonito, pero para escribir en `/data` hay que montarla, y no montaba. El plan moría en el primer paso. Y la ironía es que el motivo por el que no podía montarla **era justo el problema que intentaba diagnosticar**.
 
-**No reparticioné para crear `product`, `system_ext` y `odm`.** Habría permitido instalar ArrowOS
-13.1. Reescribir la tabla de particiones GPT de la eMMC es posible, pero no hay espacio libre
-donde meterlas —habría que robárselo a otra partición— y un error ahí es de los pocos que dejan
-un móvil muerto sin vuelta atrás. El premio era pasar de Android 12 a Android 13. No compensa
-ni de lejos.
+No reparticioné para hacer sitio a `product`, `system_ext` y `odm`. Así habría podido instalar ArrowOS 13.1. La tabla GPT de la eMMC se puede reescribir, pero no sobra espacio: habría que quitárselo a otra partición. Y un error ahí es de los que dejan el móvil muerto del todo. Todo para pasar de Android 12 a 13. No vale la pena.
 
-**No convertí el móvil en Mi 6X.** Es hardware idéntico y abre la puerta a más ROMs. Pero implica
-flashear MIUI y firmware de otro dispositivo, con el anti-rollback de por medio: si saltas de
-versión sin querer, el bootloader se queda como 6X permanentemente. Además, investigando descubrí
-que muchas ROMs para este teléfono son builds unificadas para `jasmine_sprout` y `wayne` a la vez,
-así que convertir abre menos puertas de lo que promete.
+No convertí el móvil en Mi 6X. Es el mismo hardware y da acceso a más ROMs, sí. Pero hay que flashear MIUI y firmware de otro dispositivo, con anti-rollback en medio: si te saltas una versión, el bootloader se queda como 6X y no hay vuelta. Además, muchas ROMs de este teléfono ya son unificadas para `jasmine_sprout` y `wayne`, así que el cambio promete más de lo que luego da.
 
-**No dejé que la ROM reformateara sola.** Y esto me sigue picando. El fstab lleva la bandera
-`formattable`, que en teoría autoriza a `init` a reformatear `/data` si el montaje falla. Debería
-haberse arreglado solo. No pasó. Mi sospecha es que el cifrado por ficheros (`fileencryption=ice`)
-complica ese camino, pero no lo he confirmado y no me voy a inventar la explicación. Es un cabo
-suelto honesto.
+No dejé que la ROM se reformateara sola. Esto me escuece. El fstab lleva `formattable`, que en teoría deja a `init` reformatear `/data` si el montaje falla. Debería haberse resuelto solo. No pasó. Sospecho que el cifrado por ficheros (`fileencryption=ice`) tiene algo que ver, pero no lo he comprobado y no pienso inventarme el motivo. Ahí queda el cabo suelto.
 
-**No usé el `mke2fs` de mi PC.** Podría haber creado la imagen ext4 en el portátil y flashearla
-por fastboot. Preferí ejecutar el `mke2fs` que trae TWRP dentro del propio móvil, porque su
-`/etc/mke2fs.conf` usa el perfil conservador de Android: sin `64bit` ni `metadata_csum`. Un
-`mke2fs` moderno de Ubuntu activa esas opciones por defecto, y el kernel de Android 12 en hardware
-de 2018 puede no llevarlas. Habría creado un ext4 técnicamente correcto que el móvil no sabría
-montar — el mismo error de nuevo, con otro disfraz.
+No usé el `mke2fs` del PC. Podría haber hecho la imagen ext4 en el portátil y flashearla por fastboot. Preferí el `mke2fs` que lleva TWRP dentro del móvil, con su `/etc/mke2fs.conf` conservador: sin `64bit` ni `metadata_csum`. El `mke2fs` moderno de Ubuntu activa esas cosas por defecto y el kernel de Android 12 de 2018 puede no entenderlas. Habría creado un ext4 perfecto sobre el papel y el móvil no habría sabido montarlo. El mismo error, con otra ropa.
 
-**No restauré LineageOS 18.1.** Era la salida segura y la tuve en la mano todo el rato: el zip
-descargado, el proceso probado, la ROM que funcionaba. La descarté porque el objetivo era
-entender el fallo, no esquivarlo. Si esto hubiera sido el móvil de trabajo de alguien con prisa,
-la decisión correcta habría sido la contraria.
+No restauré LineageOS 18.1. Era la salida segura y la tenía a mano: zip descargado, proceso probado, ROM funcionando. La dejé porque quería entender el fallo, no esquivarlo. Si el móvil hubiera sido la herramienta de trabajo de alguien con prisa, habría hecho lo contrario.
 
 ### Epílogo: el USB que no era el USB
 
-Al día siguiente, con el móvil ya funcionando, pasó algo que merece contarse porque **me equivoqué
-de diagnóstico y el error es más instructivo que el acierto**.
+Al día siguiente, con el móvil ya en marcha, me encontré con algo que merece contarse: **me equivoqué de diagnóstico, y el error enseña más que el acierto**.
 
-Conecté el móvil al ordenador y no aparecía. Cargaba, la pantalla encendida, pero el PC no lo veía
-ni como dispositivo de archivos ni para nada. Mismo cable, mismo puerto que el día anterior.
+Lo conecté al ordenador y no salía. Cargaba, la pantalla estaba encendida, pero el PC no lo veía ni como almacenamiento ni como nada. Mismo cable, mismo puerto que la víspera.
 
-El log del kernel decía esto:
+El kernel decía esto:
 
 ```bash
 dmesg | grep -i usb
@@ -359,28 +284,20 @@ dmesg | grep -i usb
 # usb 3-1: device not accepting address 86, error -71
 ```
 
-Y comparándolo con el día anterior salía un contraste que parecía definitivo:
+Comparado con el día anterior, el contraste parecía definitivo:
 
 | | Velocidad negociada | Resultado |
 |---|---|---|
 | El día antes | `high-speed` (480 Mbps) | Todo funcionaba |
 | Ese día | `full-speed` (12 Mbps) | `error -71` |
 
-Mi razonamiento fue: la velocidad USB se negocia por señalización eléctrica en las líneas de datos,
-en el hardware, antes de que el sistema operativo intervenga. Si un dispositivo que negociaba a 480
-Mbps pasa a negociar a 12, es que la señal se ha degradado. El `error -71` es `EPROTO`, un fallo de
-protocolo de capa física. Y buscando encontré **hilos enteros de XDA sobre el Mi A2 con exactamente
-ese síntoma**: carga pero no transfiere, con el puerto USB o la placa auxiliar como culpables.
+Mi razonamiento: la velocidad USB se negocia por señalización eléctrica en los cables de datos, en hardware, antes de que el sistema operativo entre en juego. Si un aparato que iba a 480 Mbps pasa a 12, la señal se ha degradado. `error -71` es `EPROTO`, un fallo de protocolo de capa física. Y en XDA había **hilos enteros sobre el Mi A2 con ese síntoma**: carga pero no transfiere, con el puerto o la placa auxiliar como sospechosos.
 
-Todo encajaba. Dije que era el conector, que la pelusa compactada empuja el cable lo justo para que
-los pines de datos del centro no hagan contacto mientras los de alimentación de los extremos sí, y
-recomendé limpiarlo con un palillo de madera.
+Cuadraba todo. Dije que era el conector, que la pelusa se compacta y empuja el cable lo justo para que los pines de datos del centro no toquen y los de corriente de los extremos sí, y recomendé limpiarlo con un palillo.
 
-Estaba equivocado.
+Me equivoqué.
 
-La prueba que lo desmontó fue entrar en fastboot. Razonamiento: en fastboot **Android no está
-corriendo**, solo el bootloader. Si el problema fuera de la ROM, en fastboot funcionaría; si fuera
-del conector, fallaría igual.
+Lo desmontó entrar en fastboot. Si el problema fuera de la ROM, en fastboot iría; si fuera del conector, fallaría. En fastboot **Android no está corriendo**, solo el bootloader.
 
 ```bash
 # móvil apagado: Volumen abajo + Encendido
@@ -391,52 +308,35 @@ fastboot boot twrp.img
 # Sending 'boot.img' (32164 KB)   OKAY [ 0.923s]
 ```
 
-32 MB en 0,9 segundos son unos **35 MB/s**, velocidad de USB 2.0 real. Y el kernel esta vez dijo
-`new high-speed USB device`. El conector estaba perfecto.
+32 MB en 0,9 segundos son unos **35 MB/s**, USB 2.0 de verdad. Y el kernel esta vez dijo `new high-speed USB device`. El conector estaba impecable.
 
-Eran **dos problemas distintos superpuestos**, y ninguno era físico:
+Eran **dos problemas a la vez**, y ninguno físico:
 
-1. **El gadget USB de Android se había quedado colgado.** Los `error -71` y la caída a full-speed
-   venían del controlador USB del sistema en mal estado, no del cable. Por eso fallaba con dos
-   cables distintos: el problema viajaba con el móvil, no con el cable. Un reinicio lo arregló.
-2. **El modo USB no incluía transferencia de archivos**, que era el síntoma original:
+1. **El gadget USB de Android se había colgado.** Los `error -71` y la bajada a full-speed salían del controlador del sistema, no del cable. Por eso fallaba con dos cables: el problema iba dentro del móvil. Un reinicio lo arregló.
+2. **El modo USB no llevaba transferencia de archivos**, que era el síntoma original:
 
 ```bash
 adb shell getprop sys.usb.config
 # adb
 ```
 
-Solo `adb`, sin `mtp`. Android arranca siempre en "sin transferencia de datos" y hay que activarlo
-a mano en la notificación de USB — fácil de pasar por alto en una build sin GApps, donde esa
-notificación es más discreta. Se cambia así:
+Solo `adb`, sin `mtp`. Android arranca en "sin transferencia de datos" y hay que activarlo a mano en la notificación del USB, algo que se pasa por alto fácilmente en una build sin GApps, donde la notificación es más discreta. Se cambia así:
 
 ```bash
 adb shell svc usb setFunctions mtp
 ```
 
-Y el identificador USB pasó de `18d1:4ee7` (solo ADB) a `18d1:4ee2` (MTP + ADB), con el móvil ya
-montado como dispositivo de archivos. Para que sea permanente:
-**Ajustes → Sistema → Opciones de desarrollador → Configuración USB predeterminada → Transferencia
-de archivos**.
+El identificador pasó de `18d1:4ee7` (solo ADB) a `18d1:4ee2` (MTP + ADB) y el móvil apareció como dispositivo de archivos. Para dejarlo fijo: **Ajustes → Sistema → Opciones de desarrollador → Configuración USB predeterminada → Transferencia de archivos**.
 
-**Lo que me llevo de haberme equivocado**, que es lo importante: tenía evidencia real (la caída de
-velocidad), una explicación técnica correcta de esa evidencia (la señalización es de capa física) y
-confirmación externa (los hilos de XDA con el mismo síntoma). Tres cosas que apuntaban al mismo
-sitio. Y aun así la conclusión era falsa.
+Lo que saco de haberme equivocado: tenía evidencia real (la caída de velocidad), una explicación técnica correcta (la señalización es de capa física) y confirmación externa (los hilos de XDA). Tres cosas que apuntaban al mismo lado. Y la conclusión era falsa.
 
-El fallo fue que **un síntoma compatible con una explicación no confirma esa explicación**. Los
-hilos de XDA describían un síntoma parecido, no mi caso. Lo que faltaba no era más evidencia a
-favor: era **una prueba capaz de distinguir entre las dos hipótesis**. Entrar en fastboot lo hacía,
-porque separa limpiamente hardware de software, y costaba treinta segundos.
+El fallo: **que un síntoma encaje con una explicación no demuestra esa explicación**. Los hilos de XDA hablaban de un síntoma parecido, no de mi caso. Lo que faltaba no era más evidencia a favor, era **un experimento que separase las dos hipótesis**. Entrar en fastboot lo era, y costaba treinta segundos.
 
-Ahora, cuando una teoría me parece redonda, intento preguntarme qué experimento la mataría si fuera
-falsa. Si no se me ocurre ninguno, es que no estoy diagnosticando: estoy acumulando pistas que me
-dan la razón.
+Desde entonces, cuando una teoría me parece redonda, me pregunto qué experimento la tumbaría. Si no se me ocurre ninguno, no estoy diagnosticando: estoy juntando pistas que me dan la razón.
 
 ### Root con Magisk, ya que el fastboot estaba vivo
 
-Aprovechando que el móvil estaba en fastboot, instalé Magisk. En un dispositivo A/B sin partición
-de recovery, el truco es arrancar TWRP en memoria sin flashearlo:
+Como el móvil estaba en fastboot, aproveché para instalar Magisk. En A/B y sin partición de recovery, el truco es arrancar TWRP en memoria, sin flashearlo:
 
 ```bash
 # TWRP en RAM: no toca ninguna partición
@@ -451,7 +351,7 @@ adb push magisk.zip /tmp/magisk.zip
 adb shell "twrp install /tmp/magisk.zip"
 ```
 
-El instalador detecta solo el slot activo y parchea el `boot` correcto:
+El instalador se apaña con el slot activo y parchea el `boot` que toca:
 
 ```text
 - Current boot slot: _a
@@ -461,15 +361,13 @@ El instalador detecta solo el slot activo y parchea el `boot` correcto:
 - Done
 ```
 
-Un detalle de este dispositivo: como el recovery vive dentro de `boot`, flashear Magisk sobrescribe
-esa partición. Por eso conviene guardar antes una copia del `boot` — y por eso TWRP se arranca en
-RAM en vez de instalarlo.
+Ojo con este móvil: el recovery vive en `boot`, así que flashear Magisk pisa esa partición. Por eso conviene tener una copia del `boot` y por eso TWRP se arranca en RAM en lugar de instalarlo.
 
 ### Todos los comandos, juntos
 
-Para quien llegue aquí con el mismo problema, el resumen operativo.
+Para quien llegue con el mismo problema, aquí va el resumen.
 
-**Diagnóstico:**
+Diagnóstico:
 
 ```bash
 # qué ROM y qué versión corre de verdad
@@ -497,7 +395,7 @@ fastboot boot twrp.img
 adb pull /sys/fs/pstore/console-ramoops-0
 ```
 
-**El arreglo:**
+El arreglo:
 
 ```bash
 # formatear userdata a ext4 con el perfil conservador de Android
@@ -509,7 +407,7 @@ fastboot set_active a
 fastboot reboot
 ```
 
-**Flashear imágenes grandes por fastboot:**
+Para imágenes grandes por fastboot:
 
 ```bash
 # el bootloader no acepta más de 768 MB de una vez
@@ -522,7 +420,7 @@ img2simg system.img system_sparse.img
 fastboot flash system system_sparse.img
 ```
 
-**Inspeccionar una ROM antes de flashearla**, que es lo que me habría ahorrado el Error 7:
+Para mirar una ROM antes de flashearla, que es lo que me habría ahorrado el Error 7:
 
 ```bash
 pip install payload_dumper
@@ -532,17 +430,17 @@ payload_dumper payload.bin
 
 ### Lo que me llevo de todo esto
 
-**Compara siempre lo que hay con lo que la ROM espera.** Si una ROM A/B se cuelga en el logo y el kernel arranca limpio, mira el tipo de cada partición con `blkid` y contrástalo con el `fstab` de la ROM instalada. Se hace en tres comandos y a mí me habría ahorrado dos días. Estuve reflasheando `boot`, `system` y `vendor` una y otra vez cuando el problema no estaba en ninguna de las tres.
+Lo primero: compara lo que hay con lo que la ROM espera. Si una ROM A/B se queda en el logo y el kernel arranca limpio, mira el tipo de cada partición con `blkid` y compáralo con el `fstab` de la ROM. Son tres comandos. A mí me habrían ahorrado dos días. Me pasé reflasheando `boot`, `system` y `vendor` cuando el problema no estaba en ninguna de las tres.
 
-**Un mensaje de error puede mentirte sin querer.** "No such device" me hizo pensar en corrupción. Era una capacidad que faltaba en el kernel del recovery.
+Lo segundo: un mensaje de error también puede engañarte. "No such device" me hizo pensar en corrupción, y era una capacidad que le faltaba al kernel del recovery.
 
-**Un factory reset no lo arregla todo.** No cambia el sistema de ficheros. Esto va contra la intuición de "resetear lo deja como nuevo".
+Lo tercero: un factory reset no arregla todo. No cambia el sistema de ficheros, y eso choca con la idea de que resetear lo deja como nuevo.
 
-**Los logs de kernel solo cubren el kernel.** Un `console-ramoops` limpio no significa que el arranque vaya bien. Significa que el problema está más adelante, donde ese log ya no mira.
+Y lo cuarto: los logs del kernel llegan hasta donde llega el kernel. Un `console-ramoops` limpio no significa que el arranque vaya bien; significa que el problema está más adelante, fuera de ese log.
 
 ### ¿Y por qué no Android 15?
 
-Ya que estaba, investigué si podía aspirar a algo más moderno. El panorama para `jasmine_sprout` en septiembre de 2026:
+Ya que estaba, miré si podía subir a algo más moderno. Así estaba `jasmine_sprout` en septiembre de 2026:
 
 | ROM | Máximo | Estado |
 |---|---|---|
@@ -552,54 +450,54 @@ Ya que estaba, investigué si podía aspirar a algo más moderno. El panorama pa
 | LineageOS oficial | 18.1 | Sin mantenedor, sin builds |
 | LineageOS 22.1 no oficial | **Android 15** | Existe, pero el hilo está cerrado y el dev lo abandonó |
 
-Lo interesante es que **el dispositivo sí puede con Android 15**. El device tree oficial de LineageOS tiene rama `lineage-22.2`, y su `BoardConfig.mk` declara exactamente esto:
+Lo curioso es que **el aparato sí aguanta Android 15**. El device tree oficial de LineageOS tiene la rama `lineage-22.2`, y su `BoardConfig.mk` dice esto:
 
 ```makefile
 AB_OTA_PARTITIONS += boot system vendor
 ```
 
-Solo las tres particiones que el Mi A2 tiene. `product` y `system_ext` van dentro de `system` como carpetas con enlaces simbólicos, que es como se hace bien en dispositivos antiguos. De hecho ArrowOS 12.1 ya lo hace: en mi teléfono ahora mismo hay un `/product -> /system/product`.
+Justo las tres particiones que tiene el Mi A2. `product` y `system_ext` van dentro de `system` como carpetas con enlaces, que es la forma correcta en un dispositivo viejo. De hecho ArrowOS 12.1 ya lo hace: ahora mismo hay un `/product -> /system/product`.
 
-O sea que lo de la 13.1 no era un techo del hardware. Era una build mal empaquetada.
+Así que la 13.1 no era un límite del hardware. Era una build mal montada.
 
-Un apunte sobre lo que escribí en el post original acerca de convertir el Mi A2 en Mi 6X: sigue siendo una opción real, pero la matizo. Muchas ROMs para este teléfono son builds unificadas para `jasmine_sprout` y `wayne` a la vez, así que convertir no siempre te abre tantas puertas nuevas. Y el proceso implica anti-rollback, que puede dejarte el bootloader en estado de 6X sin vuelta atrás.
+Sobre lo del Mi 6X que conté en el post original: sigue siendo posible, pero matizo. Muchas ROMs ya son unificadas para `jasmine_sprout` y `wayne`, así que no siempre ganas tantas puertas. Y el anti-rollback puede dejar el bootloader como 6X sin vuelta atrás.
 
-¿Compilar LineageOS 22.2 yo mismo? Técnicamente viable, y el árbol está listo. Son unos 300 GB entre código fuente y objetos de compilación —Android lleva dentro el kernel, Chromium para el WebView y su propio toolchain— y AOSP recomienda 32 GB de RAM. Mi portátil tiene 13 GB y cero swap, así que la compilación se moriría por falta de memoria a las tres horas. Queda pendiente.
+¿Compilar LineageOS 22.2 yo mismo? Se podría, y el árbol está listo. Son unos 300 GB entre fuentes y objetos (Android se lleva dentro el kernel, Chromium para el WebView y su toolchain) y AOSP pide 32 GB de RAM. Mi portátil tiene 13 GB y nada de swap. La compilación se moriría de memoria a las tres horas. Queda pendiente.
 
 ### Dónde estoy ahora
 
-ArrowOS 12.1, Android 12, funcionando y con root vía Magisk. El parche de seguridad es de octubre de 2022, que no es ideal, pero es el móvil de uso diario de mi padre y prefiero algo estable y probado antes que una build abandonada con problemas de WiFi conocidos.
+ArrowOS 12.1, Android 12, funcionando y con root por Magisk. El parche de seguridad es de octubre de 2022, que no es para tirar cohetes, pero el móvil lo usa mi padre a diario y prefiero estable y probado a una build abandonada con problemas de WiFi conocidos.
 
-Dos días para cambiar una línea de un fstab. Pero ahora sé por qué falla, que era lo que quería.
+Dos días para cambiar una línea de un fstab. Eso sí, ahora sé por qué fallaba, que era lo que quería.
 
 ---
 
 ## Actualización: 11 de septiembre de 2026 — la cámara
 
-Cuatro días después de dar el teléfono por terminado, resultó que la cámara no funciona. Abres Camera Go, da error, y no hay imagen. Ni trasera ni frontal.
+Cuatro días después de dar el teléfono por bueno, va y resulta que la cámara no funciona. Abres Camera Go, error, y no hay imagen. Ni trasera ni frontal.
 
-Di por hecho que sería la app. Me equivoqué, y el camino hasta entenderlo tiene un par de lecciones que me parecen más útiles que el problema en sí.
+Pensé que era la app. No, y el camino hasta entenderlo deja un par de lecciones que valen más que el problema.
 
 ### Lo primero: el sistema no tiene cámaras
 
-`dumpsys media.camera` lo dice sin rodeos:
+`dumpsys media.camera` no se anda con rodeos:
 
 ```
 Number of camera devices: 0
 Number of normal camera devices: 0
 ```
 
-Y en el log, Camera Go no está fallando: está informando.
+Y en el log, Camera Go no falla: informa.
 
 ```
 E pck: No cameras available
 ```
 
-Probar otra app no habría servido de nada. Es el sistema el que no tiene ninguna cámara que ofrecerle.
+Probar otra app habría sido perder el tiempo. El sistema no tiene ninguna cámara que ofrecer.
 
 ### El hardware está perfecto, y así lo comprobé
 
-Los mensajes que importan salen durante el arranque, así que hay que capturarlos desde el primer segundo:
+Los mensajes buenos salen al arrancar, así que hay que pillarlos desde el segundo cero:
 
 ```bash
 adb reboot
@@ -607,7 +505,7 @@ adb wait-for-device
 timeout 150 adb logcat -b all > arranque.txt
 ```
 
-Y ahí aparece esto:
+Y aparece esto:
 
 ```
 wayne_imx376_sunny_back_i_eeprom_format_afdata:
@@ -617,11 +515,11 @@ wayne_imx376_sunny_front_i_eeprom_checksum: Checksum good, sum:3913
 wayne_imx376_sunny_front_i_eeprom_format_wbdata: AWB : r/gr = 0.550781
 ```
 
-Son los tres módulos de cámara respondiendo por el bus I2C y entregando su calibración de fábrica: la fecha de fabricación (agosto de 2018), los checksums correctos, los valores de balance de blancos y las matrices de corrección de lente. Un sensor muerto no contesta eso.
+Son los tres módulos de cámara contestando por I2C y soltando su calibración de fábrica: fecha de fabricación (agosto de 2018), checksums correctos, balance de blancos y matrices de corrección de lente. Un sensor muerto no contesta eso.
 
-El kernel también estaba bien: 24 `/dev/v4l-subdev*` y sus nodos de medios creados.
+El kernel también estaba bien: 24 `/dev/v4l-subdev*` y sus nodos de medios.
 
-Hardware bien, kernel bien, y aun así cero cámaras. El problema estaba justo en medio.
+Hardware bien, kernel bien y cero cámaras. El fallo estaba entre medias.
 
 ### Dónde muere
 
@@ -632,62 +530,62 @@ QCamera : sort_camera_info: Number of cameras 0 sorted 0
 QCamera : QCamera2Factory: 0 camera devices detected!
 ```
 
-Y un poco antes, la pista de verdad:
+Y un poco antes, la pista buena:
 
 ```
 sensor_sdk_util_get_i2c_freq_mode: Invalid i2c_freq_mode = 4
 ```
 
-El driver del sensor declara que habla I2C en el modo 4, y el gestor de sensores le contesta que ese modo no existe. Dos piezas que deberían entenderse y no se entienden.
+El driver del sensor dice que habla I2C en modo 4 y el gestor le responde que ese modo no existe. Dos piezas que deberían entenderse y no se entienden.
 
 ### La causa: ArrowOS cambió el motor pero dejó las piezas de Xiaomi
 
-Para confirmarlo comparé la partición `vendor` de ArrowOS 12.1 con la de LineageOS 18.1, que es la ROM que el móvil llevaba antes. La saqué del `payload.bin` y la abrí con `debugfs`, sin tocar el teléfono.
+Para confirmarlo comparé `vendor` de ArrowOS 12.1 con el de LineageOS 18.1, la ROM anterior. La saqué del `payload.bin` y la abrí con `debugfs`, sin tocar el móvil.
 
 | | ArrowOS 12.1 | LineageOS 18.1 |
 |---|---|---|
 | Ficheros en `/vendor/lib` | **752** | **1799** |
 
-Menos de la mitad. Y comparando fichero a fichero los que están en las dos:
+Menos de la mitad. Y fichero a fichero, entre los que están en las dos:
 
-- Las **306 `libchromatix_*`**, que son los datos de calibración de Xiaomi, son **idénticas**.
-- El driver del sensor `libmmcamera_wayne_imx376_sunny_back_i.so` es **idéntico**: 831.156 bytes en ambas.
-- Pero **81 de las 97 `libmmcamera*` comunes tienen distinto tamaño**, y las de ArrowOS son sistemáticamente más pequeñas.
+- Las **306 `libchromatix_*`**, los datos de calibración de Xiaomi, son **idénticas**.
+- El driver `libmmcamera_wayne_imx376_sunny_back_i.so` también: 831.156 bytes en las dos.
+- Pero **81 de las 97 `libmmcamera*` comunes cambian de tamaño**, y las de ArrowOS son siempre más pequeñas.
 
 | Librería | ArrowOS | LineageOS |
 |---|---|---|
 | `libmmcamera2_sensor_modules.so` | 1.113.468 | **1.579.136** |
 | `camera.sdm660.so` (el HAL) | 1.177.420 | **1.442.456** |
 
-Ahí está todo. **ArrowOS se quedó los drivers de sensor y la calibración de Xiaomi, pero sustituyó el motor de cámara entero por otra compilación.** Los blobs de Xiaomi hablan un dialecto que ese motor no entiende, y de ahí el `Invalid i2c_freq_mode = 4`.
+Ahí se veía el dibujo. **ArrowOS se quedó los drivers de sensor y la calibración de Xiaomi, pero cambió el motor de cámara por otra compilación.** Los blobs de Xiaomi hablan un dialecto que ese motor no entiende, y de ahí el `Invalid i2c_freq_mode = 4`.
 
-Buscando después, resultó ser un fallo conocido de esa build: el hilo de XDA de ArrowOS 12.1 para `jasmine_sprout` está cerrado, varios usuarios reportaron el mismo "No cameras available" y el mantenedor desapareció. Lo arreglaron en ArrowOS 13. Que es, justamente, la build que en este móvil no se puede instalar.
+Buscando después, era un fallo conocido de esa build: el hilo de XDA de ArrowOS 12.1 para `jasmine_sprout` está cerrado, varios usuarios contaban lo mismo de "No cameras available" y el mantenedor desapareció. Se arregló en ArrowOS 13, que es justo la build que aquí no se puede instalar.
 
 ### El intento de arreglo, y dos errores míos que merece la pena contar
 
-La idea era clara: si falta el motor bueno, se lo pongo por encima con un módulo de Magisk. Sin tocar particiones y pudiendo revertirlo.
+La idea era sencilla: si falta el motor bueno, lo pongo encima con un módulo de Magisk. Sin tocar particiones y con vuelta atrás.
 
-**Primer intento**: copié todas las `libmmcamera*` y el `camera.sdm660.so` de LineageOS 18.1. El servicio de cámara pasó de dar cero cámaras a no arrancar en absoluto, reiniciándose cada cinco segundos.
+Primer intento: copié todas las `libmmcamera*` y el `camera.sdm660.so` de LineageOS 18.1. El servicio pasó de cero cámaras a no arrancar, reiniciándose cada cinco segundos.
 
 ```
 dlopen failed: library "lib_lowlight.so" not found: needed by camera.sdm660.so
 ```
 
-Había filtrado por nombre, y `lib_lowlight.so` no empieza por `libmmcamera`. Error de bulto.
+Había filtrado por nombre y `lib_lowlight.so` no empieza por `libmmcamera`. Error de novato.
 
-**La forma correcta** es no adivinar y leer las dependencias reales de cada binario:
+Lo correcto es no adivinar y mirar las dependencias reales:
 
 ```bash
 readelf -d libreria.so | grep NEEDED
 ```
 
-Y resolverlo en cadena, porque las dependencias tienen dependencias. Al hacerlo aparecieron **16 librerías más**, todas blobs propietarios de Xiaomi que ArrowOS había eliminado: `lib_lowlight.so`, `libarcsoft_beautyshot.so` (29 MB), `libmibokeh_660.so` (35 MB), `libMiWatermark.so`, `libvidhance.so`, `libXMFD_AgeGender.so`...
+Y tirar del hilo, porque las dependencias tienen más dependencias. Así salieron **16 librerías más**, todas blobs de Xiaomi que ArrowOS había quitado: `lib_lowlight.so`, `libarcsoft_beautyshot.so` (29 MB), `libmibokeh_660.so` (35 MB), `libMiWatermark.so`, `libvidhance.so`, `libXMFD_AgeGender.so`...
 
-Eso reforzó el diagnóstico: ArrowOS no solo cambió el motor, también tiró los blobs de los que ese motor depende.
+Eso confirmaba el diagnóstico: ArrowOS cambió el motor y además se llevó por delante los blobs que necesita.
 
-**Segundo intento**: 120 librerías, cero dependencias pendientes. Mismo error exacto. El fichero estaba ahí —lo veía con `ls`— y el enlazador seguía diciendo que no lo encontraba.
+Segundo intento: 120 librerías, ninguna dependencia pendiente. El mismo error. El fichero estaba ahí (lo veía con `ls`) y el enlazador decía que no.
 
-La explicación es de las que no se olvidan:
+La explicación no se olvida:
 
 ```
 lib_lowlight.so   →  u:object_r:system_file:s0     ← mal
@@ -695,47 +593,47 @@ lib_lowlight.so   →  u:object_r:system_file:s0     ← mal
 /vendor/lib/hw    →  u:object_r:vendor_hal_file:s0
 ```
 
-**Magisk etiqueta como `system_file` todo lo que metes en `system/`.** Cuando un fichero reemplaza a otro que ya existe clona la etiqueta del original, y por eso las `libmmcamera*` estaban bien. Pero los **ficheros nuevos** no tienen de dónde clonarla. Y el HAL de cámara corre en un dominio de SELinux que solo puede leer `vendor_file`, así que para él esas librerías sencillamente no existían.
+**Magisk etiqueta como `system_file` todo lo que metes en `system/`.** Si el fichero sustituye a uno que ya existe, hereda su etiqueta, y por eso las `libmmcamera*` iban bien. Los **nuevos** no tienen de dónde heredar. Y el HAL de cámara vive en un dominio de SELinux que solo lee `vendor_file`, así que para él esas librerías no existían.
 
-Se arregla en el `customize.sh` del módulo:
+Se arregla en el `customize.sh`:
 
 ```bash
 set_perm_recursive $MODPATH/system/vendor/lib 0 0 0755 0644 u:object_r:vendor_file:s0
 set_perm $MODPATH/system/vendor/lib/hw 0 0 0755 u:object_r:vendor_hal_file:s0
 ```
 
-Un truco para detectarlo sin root: desde `adb shell`, los ficheros **mal** etiquetados se leen sin problema, y los correctos salen como `-?????????`. Si ves los tuyos y no los del sistema, la etiqueta está mal.
+Un truco para verlo sin root: desde `adb shell`, los ficheros mal etiquetados se leen sin problema y los buenos salen como `-?????????`. Si ves los tuyos y no los del sistema, la etiqueta está mal.
 
 ### El muro de verdad
 
-Con todo corregido, el HAL de Xiaomi **arrancó**. Llegó a leer el fabricante del módulo:
+Con todo corregido, el HAL de Xiaomi **arrancó**. Leyó el fabricante del módulo:
 
 ```
 QCamera : MIPreview: mManufacturer = longcheer
 ```
 
-Y murió un paso después:
+Y se murió un paso después:
 
 ```
 mct_shimlayer_process_module_init: Failed to open config node. errno 21
 ```
 
-El stack de cámara de LineageOS no encuentra el nodo de configuración del kernel. Con el módulo puesto el kernel exponía 1 `/dev/media` y 21 subdispositivos; sin él llegaban a 4 y 24, porque esos nodos extra los creaba la parte del HAL de ArrowOS que sí funcionaba.
+El stack de LineageOS no encuentra el nodo de configuración del kernel. Con el módulo, el kernel sacaba 1 `/dev/media` y 21 subdispositivos; sin él, 4 y 24, porque los nodos extra los creaba la parte del HAL de ArrowOS que sí funcionaba.
 
-Resumiendo: había cambiado una incompatibilidad por otra.
+Total, que había cambiado una incompatibilidad por otra.
 
-- El HAL de **ArrowOS** no entiende los blobs de sensor de **Xiaomi**.
+- El HAL de **ArrowOS** no entiende los blobs de **Xiaomi**.
 - El HAL de **LineageOS** no entiende el kernel de **ArrowOS**.
 
-Para usar el stack de LineageOS haría falta también su kernel, y eso ya es instalar LineageOS. **No hay arreglo en espacio de usuario.** Quité el módulo, porque dejaba el servicio reiniciándose en bucle y gastando batería para nada.
+Para usar LineageOS haría falta su kernel, y eso ya es instalar LineageOS. **En espacio de usuario no hay arreglo.** Quité el módulo, que dejaba el servicio reiniciándose en bucle y gastando batería para nada.
 
 ### Qué me llevo
 
-Que un HAL de Android no es una pieza suelta: es un contrato a tres bandas entre el kernel, los blobs del fabricante y la capa de Qualcomm. Puedes sustituir una de las tres y a veces cuela, pero cuando las tres vienen de sitios distintos no hay módulo que lo salve.
+Que un HAL de Android no es una pieza suelta: es un contrato entre el kernel, los blobs del fabricante y la capa de Qualcomm. Cambias una y a veces sale; si las tres vienen de sitios distintos, no hay módulo que lo salve.
 
-Y una regla práctica que me habría ahorrado dos intentos: **nunca elijas qué librerías copiar por el nombre**. `readelf -d` y cierre transitivo. El nombre miente.
+Y una regla que me habría ahorrado dos intentos: **no elijas las librerías por el nombre**. `readelf -d` y a cerrar el árbol de dependencias. El nombre miente.
 
-La cámara sigue sin funcionar. La única solución real sería volver a LineageOS 18.1, con su kernel y su vendor coherentes entre sí, y eso implica reflasheo y perder los datos. Es el móvil de uso diario de mi padre, apenas usa la cámara, y prefiero no tocarlo. A veces la respuesta correcta es dejarlo estar.
+La cámara sigue sin ir. La solución de verdad sería volver a LineageOS 18.1, con kernel y vendor coherentes, y eso es reflashear y perder los datos. Es el móvil diario de mi padre, casi no usa la cámara, y prefiero no tocarlo. A veces lo correcto es dejarlo quieto.
 
 ---
 
@@ -743,51 +641,51 @@ La cámara sigue sin funcionar. La única solución real sería volver a Lineage
 
 ## Introducción
 
-Tenía un **Xiaomi Mi A2** acumulando polvo en un cajón. El teléfono funciona perfectamente a nivel de hardware, pero Xiaomi dejó de darle soporte hace años. Se quedó atascado en Android 10 sin parches de seguridad, sin actualizaciones, y cada vez más apps dejaban de ser compatibles.
+En un cajón tenía un **Xiaomi Mi A2** criando polvo. El hardware está perfecto; fue Xiaomi el que dejó de darle soporte hace años. Se quedó en Android 10, sin parches ni actualizaciones, y cada vez más apps dejaban de ser compatibles.
 
-En lugar de tirarlo o dejarlo morir, decidí instalarle una **Custom ROM** para darle una segunda vida. Lo que parecía un proceso sencillo se convirtió en una odisea de ROMs equivocadas, enlaces rotos, proyectos abandonados y GApps que no funcionaban. Pero al final lo conseguí, y ahora tengo un teléfono perfectamente funcional con Android moderno.
+Antes que tirarlo o dejarlo morir, le puse una **Custom ROM** para estirarle la vida. Iba a ser sencillo y acabó siendo una sucesión de ROMs equivocadas, enlaces muertos, proyectos abandonados y GApps que no funcionaban. Al final salió, y el teléfono quedó perfectamente funcional con un Android moderno.
 
-Este post documenta todo el proceso: los problemas reales que tuve, cómo los solucioné y qué instalé después para tener un teléfono útil sin depender de Google.
+Te cuento los problemas que me encontré, cómo los resolví y lo que instalé después para tener un móvil útil sin Google.
 
 ## Por qué una Custom ROM
 
-Cuando un fabricante abandona un dispositivo, tienes varias opciones:
+Cuando el fabricante pasa de un dispositivo, hay tres salidas:
 
-1. **Seguir usándolo tal cual**: Sin parches de seguridad, cada vez más apps incompatibles.
-2. **Comprar otro teléfono**: La opción fácil pero cara y contaminante.
-3. **Instalar una Custom ROM**: Darle una segunda vida con un Android actualizado.
+1. **Aguantarlo como está**: sin parches y con apps que van cayendo.
+2. **Comprar otro**: fácil, caro y generas más basura.
+3. **Ponerle una Custom ROM**: otra vida con Android actualizado.
 
-La tercera opción es la más interesante si te gusta aprender y no te importa cacharrear un poco. Además, reduces basura electrónica.
+La tercera es la que más me gusta si te apetece aprender y cacharrear. Y de paso generas menos residuos electrónicos.
 
 ## Conociendo el dispositivo: Xiaomi Mi A2
 
-Antes de tocar nada, es importante entender qué dispositivo tienes:
+Antes de flashear nada, hay que saber qué tienes entre manos:
 
 - **Nombre en código**: `jasmine_sprout`
-- **Programa**: Android One (Android "puro" de Google)
-- **Sistema de particiones**: **A/B** (esto es importante, luego explico por qué)
+- **Programa**: Android One (el Android "puro" de Google)
+- **Sistema de particiones**: **A/B** (ya volveré a esto)
 - **Último Android oficial**: Android 10
 - **Estado**: End of Life (EOL), sin soporte del fabricante
 
-El nombre en código (`jasmine_sprout`) es crucial. Es lo que necesitas buscar cuando buscas ROMs y recoveries. Si buscas "Xiaomi Mi A2" a secas, te pueden aparecer resultados del Mi A2 Lite (que es otro dispositivo completamente diferente).
+El nombre en código (`jasmine_sprout`) es el dato que necesitas. Con eso buscas ROMs y recoveries. Si pones "Xiaomi Mi A2" a secas, te pueden aparecer resultados del Mi A2 Lite, que es otro dispositivo completamente distinto.
 
 ### ¿Qué son las particiones A/B?
 
-A diferencia de dispositivos más antiguos que tienen una sola partición del sistema, el Mi A2 tiene **dos particiones** (slot A y slot B). El sistema arranca desde una mientras la otra se usa para actualizaciones. Esto tiene implicaciones importantes:
+Los móviles antiguos tienen una sola partición de sistema. El Mi A2 tiene **dos**, slot A y slot B. Arranca de una y la otra se usa para actualizar. Eso trae consecuencias:
 
-- **No hay partición de recovery dedicada**: El recovery comparte espacio con el boot.
-- **TWRP puede ser problemático**: Algunos dispositivos A/B no se llevan bien con TWRP.
-- **Hay que flashear en el slot correcto**: Si flasheas en el slot equivocado, puedes acabar con un sistema que no arranca.
+- **No hay recovery aparte**: comparte espacio con el boot.
+- **TWRP no siempre se lleva bien**: en algunos A/B da guerra.
+- **Hay que flashear en el slot bueno**: si te equivocas, puedes acabar con un sistema que no arranca.
 
 ## Preparación: Herramientas desde Linux
 
-Todo el proceso lo hice desde **Ubuntu**, que para estas cosas es mucho más fácil que Windows. Nada de drivers raros ni programas de terceros:
+Todo desde **Ubuntu**. Para estas cosas es más cómodo que Windows: ni drivers raros ni programas de terceros.
 
 ```bash
 sudo apt install adb fastboot
 ```
 
-Con eso tienes todo lo necesario. En Windows necesitarías instalar drivers USB específicos de Xiaomi, el SDK de Android, y rezar para que todo funcione. En Linux, conectas el teléfono y listo.
+Con eso vas sobrado. En Windows toca instalar drivers USB de Xiaomi, el SDK de Android y cruzar los dedos. En Linux enchufas y ya.
 
 ### Verificar la conexión
 
@@ -800,17 +698,17 @@ adb devices
 # XXXXXXXX    device
 ```
 
-Si aparece `unauthorized`, acepta el aviso de depuración USB en la pantalla del teléfono.
+Si sale `unauthorized`, acepta el aviso de depuración en el móvil.
 
 ## Paso 1: Desbloquear el Bootloader
 
-El bootloader es lo que controla qué software puede arrancar en el teléfono. Por defecto viene bloqueado para evitar que instales software no oficial.
+El bootloader decide qué software puede arrancar. De fábrica viene bloqueado para que no le instales software no oficial.
 
 ### Activar las opciones de desarrollador
 
 1. Ve a **Ajustes → Acerca del teléfono**
 2. Toca **Número de compilación** 7 veces seguidas
-3. Vuelve a Ajustes, ahora verás **Opciones de desarrollador**
+3. Vuelve a Ajustes y verás **Opciones de desarrollador**
 4. Activa **Desbloqueo OEM** y **Depuración USB**
 
 ### Desbloquear
@@ -823,44 +721,44 @@ adb reboot bootloader
 fastboot flashing unlock
 ```
 
-**IMPORTANTE**: Desbloquear el bootloader **borra completamente el teléfono**. Haz backup de todo antes. También invalida la garantía (aunque en un teléfono de 2018, eso ya da igual).
+**IMPORTANTE**: esto **borra el teléfono entero**. Haz copia de todo. Y te quedas sin garantía, aunque en un móvil de 2018 da un poco igual.
 
-Confirma el desbloqueo en la pantalla del teléfono con los botones de volumen y power.
+Confirma en la pantalla con volumen y power.
 
 ## Paso 2: La odisea de encontrar la ROM correcta
 
-Aquí es donde empezó la aventura de verdad. Encontrar una ROM compatible para un dispositivo abandonado no es tan fácil como parece.
+Aquí empieza la aventura. Encontrar una ROM para un trasto abandonado no es tan fácil como parece.
 
 ### Intento 1: LineageOS Oficial
 
-Mi primera opción fue **LineageOS**, la Custom ROM más conocida y fiable. Fui a su web oficial, busqué el Mi A2... y nada. **El soporte oficial para jasmine_sprout fue retirado (EOL)**. LineageOS ya no mantiene builds oficiales para este dispositivo.
+Primero **LineageOS**, la más conocida y fiable. Entré en su web, busqué el Mi A2 y nada. **El soporte oficial de jasmine_sprout estaba retirado (EOL)**. Ya no hay builds oficiales.
 
 ### Intento 2: PixelExperience
 
-Mi segunda opción fue **PixelExperience**, una ROM que replica la experiencia de un Google Pixel. Pero al buscar, descubrí que **el proyecto PixelExperience cerró**. Ya no existe. Algunos forks como PixelOS siguen activos, pero no tenían soporte para el Mi A2.
+Luego **PixelExperience**, que imita un Pixel. Pero **el proyecto cerró**. Ya no existe. Quedan forks como PixelOS, pero no tenían soporte para el Mi A2.
 
 ### Intento 3: El enlace equivocado
 
-Buscando en foros, encontré un enlace que parecía prometedor. Lo descargué, empecé a leer las instrucciones y... era una ROM para un **Samsung Galaxy S5**. Sí, descargué la ROM completamente equivocada. Lección: **siempre verifica el nombre en código del dispositivo** antes de flashear nada.
+En un foro encontré un enlace pintón. Lo bajé, leí las instrucciones y... era una ROM para un **Samsung Galaxy S5**. Sí, me descargué la ROM equivocada entera. Lección: **comprueba el nombre en código** antes de flashear.
 
 ### Intento 4: XDA al rescate
 
-Finalmente, hice lo que debería haber hecho desde el principio: buscar directamente en **XDA Developers** el nombre en código `jasmine_sprout`.
+Hice lo que debería haber hecho al principio: buscar `jasmine_sprout` en **XDA Developers**.
 
-Encontré un thread de **LineageOS 18.1 Unofficial** mantenido por un desarrollador de la comunidad. No es oficial, pero tiene actualizaciones regulares y buenas reviews de usuarios.
+Di con un hilo de **LineageOS 18.1 Unofficial** mantenido por un dev de la comunidad. No es oficial, pero actualiza a menudo y los usuarios hablan bien.
 
 ## Paso 3: Instalar el Recovery
 
-Para instalar una Custom ROM necesitas un **recovery personalizado**. El recovery es un mini sistema operativo que te permite flashear ROMs, hacer backups y formatear particiones.
+Para una Custom ROM hace falta un **recovery** propio. Es un mini sistema con el que flasheas, haces backups y formateas particiones.
 
 ### TWRP vs Lineage Recovery
 
-Hay dos opciones principales:
+Dos opciones:
 
-- **TWRP**: El recovery más conocido, con interfaz táctil y muchas opciones. Pero en dispositivos A/B puede dar problemas.
-- **Lineage Recovery**: Más simple, basado en texto, pero funciona perfectamente con dispositivos A/B.
+- **TWRP**: el más famoso, táctil y con muchas opciones. En A/B puede dar problemas.
+- **Lineage Recovery**: más soso, de texto, pero se lleva bien con A/B.
 
-Para el Mi A2, opté por el **Lineage Recovery** que venía recomendado por el desarrollador de la ROM.
+Elegí **Lineage Recovery** porque era el que recomendaba el dev de la ROM.
 
 ### Flashear el Recovery
 
@@ -877,11 +775,11 @@ fastboot reboot recovery
 
 ### El truco de "Reboot to Recovery"
 
-Con particiones A/B, hay un truco importante: después de flashear el recovery, **no reinicies normalmente**. Usa la opción "Reboot to Recovery" desde el propio recovery o desde fastboot. Si reinicias normal, el sistema puede sobreescribir el recovery que acabas de instalar.
+En A/B hay que tener cuidado: después de flashear el recovery, **no reinicies normal**. Usa "Reboot to Recovery" desde el recovery o desde fastboot. Si reinicias normal, el sistema puede pisarte el recovery recién puesto.
 
 ## Paso 4: Instalar la ROM
 
-Una vez en el recovery, el proceso es relativamente sencillo:
+Ya en el recovery, es fácil:
 
 ```bash
 # Desde el recovery, activar el modo sideload
@@ -891,46 +789,46 @@ Una vez en el recovery, el proceso es relativamente sencillo:
 adb sideload lineage-18.1-jasmine_sprout.zip
 ```
 
-Espera a que termine (puede tardar unos minutos) y **no reinicies todavía**.
+Espera a que acabe (unos minutos) y **no reinicies todavía**.
 
 ## Paso 5: El drama de las GApps
 
-Aquí vino uno de los mayores problemas. Si quieres tener la Play Store y los servicios de Google, necesitas instalar **GApps** (Google Apps) por separado, ya que LineageOS no las incluye por razones legales.
+Aquí vino uno de los líos gordos. Para tener Play Store y servicios de Google hay que poner **GApps** aparte, porque LineageOS no las trae por temas legales.
 
 ### El problema
 
-Probé varias opciones de GApps:
+Probé varias:
 
-- **MindTheGapps**: Error al instalar.
-- **LiteGApps**: Mismos errores.
-- **NikGApps**: Tampoco funcionaban.
+- **MindTheGapps**: error al instalar.
+- **LiteGApps**: los mismos errores.
+- **NikGApps**: tampoco.
 
-Después de investigar en el thread de XDA, descubrí que **muchos usuarios reportaban los mismos problemas con GApps en esta ROM específica**. Era un problema conocido sin solución clara en ese momento.
+En el hilo de XDA vi que **a mucha gente le pasaba lo mismo con esta ROM**. Era un problema conocido y sin solución clara entonces.
 
 ### La decisión
 
-Tenía dos opciones:
+Dos caminos:
 
-1. Seguir buscando una combinación de ROM + GApps que funcionara.
-2. Usar el teléfono **sin servicios de Google** y buscar alternativas.
+1. Seguir probando combinaciones de ROM + GApps.
+2. Usar el teléfono **sin Google** y tirar de alternativas.
 
-Opté por la segunda opción. Y honestamente, fue una de las mejores decisiones que pude tomar. Pero de esto hablo más adelante.
+Elegí el segundo. Y fue una de las mejores decisiones. De eso hablo más abajo.
 
 ## La opción nuclear: Convertir Mi A2 en Mi 6X
 
-Un dato interesante que descubrí durante la investigación: el **Xiaomi Mi A2** y el **Xiaomi Mi 6X** son esencialmente **el mismo hardware**. La diferencia es que el Mi A2 viene con Android One (stock Android) y el Mi 6X viene con MIUI.
+Un dato que descubrí investigando: el **Mi A2** y el **Mi 6X** son **el mismo hardware**. La diferencia es que uno trae Android One y el otro MIUI.
 
-Algunos desarrolladores en XDA sugieren **convertir el Mi A2 en Mi 6X** flasheando el firmware del 6X. Esto abre la puerta a muchas más ROMs, ya que el Mi 6X (nombre en código `wayne`) tiene más soporte de la comunidad, incluyendo ROMs con Android 14 y 15.
+En XDA hay quien **convierte el Mi A2 en Mi 6X** flasheando el firmware del 6X. Así se abren más ROMs, porque el 6X (`wayne`) tiene más comunidad, incluidas ROMs con Android 14 y 15.
 
-No lo hice en mi caso porque la ROM de LineageOS ya me funcionaba bien, pero es una opción a tener en cuenta si quieres más variedad de ROMs.
+No lo hice porque LineageOS ya me iba bien, pero es una opción si quieres más variedad.
 
 ## Paso 6: Root con Magisk (Opcional)
 
-Si quieres tener acceso root en tu dispositivo (control total del sistema), puedes instalar **Magisk**:
+Si quieres root, **Magisk**:
 
-1. Descarga el APK de Magisk desde su GitHub oficial.
-2. Renombra el archivo `.apk` a `.zip`.
-3. Desde el recovery, flashea el zip con `adb sideload`.
+1. Baja el APK de su GitHub oficial.
+2. Cambia `.apk` por `.zip`.
+3. Flashea el zip desde el recovery con `adb sideload`.
 
 ```bash
 # Renombrar
@@ -940,52 +838,47 @@ mv Magisk-v27.0.apk Magisk-v27.0.zip
 adb sideload Magisk-v27.0.zip
 ```
 
-Magisk te da acceso root "sin sistema" (systemless), lo que significa que no modifica la partición del sistema directamente. Esto facilita las actualizaciones futuras de la ROM.
+Magisk da root systemless: no toca la partición del sistema, así que las actualizaciones futuras son menos dolorosas.
 
-**¿Para qué sirve el root?** Para cosas como:
-
-- Eliminar bloatware del sistema
-- Usar apps que requieren root (Titanium Backup, AdAway)
-- Personalización avanzada del sistema
-- Módulos de Magisk (como Viper4Android para mejor audio)
+**¿Para qué quieres root?** Para quitar bloatware, usar apps que lo piden (Titanium Backup, AdAway), personalizar a fondo o poner módulos como Viper4Android para el audio.
 
 ## Paso 7: Apps alternativas - Vida sin Google
 
-Esta fue la parte más sorprendente del proceso. Descubrí que puedes tener un teléfono perfectamente funcional sin depender de los servicios de Google.
+Esta fue la parte que más me sorprendió. Se puede llevar un teléfono perfectamente sin servicios de Google.
 
 ### Aurora Store - Play Store sin cuenta Google
 
-**Aurora Store** es un cliente alternativo de la Play Store. Te permite descargar cualquier app de la Play Store **sin necesidad de tener una cuenta de Google** ni los servicios de Google instalados.
+**Aurora Store** es otro cliente de Play Store. Bajas apps de Play Store **sin cuenta de Google** y sin los servicios instalados.
 
-- Puedes usar una cuenta anónima
-- Descarga las mismas APKs que la Play Store oficial
-- Interfaz limpia y sin bloatware
-- Actualizaciones automáticas de apps
+- Cuenta anónima
+- Las mismas APKs que la oficial
+- Interfaz limpia, sin bloatware
+- Actualizaciones automáticas
 
 ### NewPipe - YouTube sin anuncios ni rastreo
 
-**NewPipe** es un cliente de YouTube de código abierto que no usa la API oficial de Google:
+**NewPipe** es un cliente de YouTube abierto que no usa la API de Google:
 
-- **Sin anuncios** (ni siquiera necesitas bloqueador)
-- **Reproducción en segundo plano** (lo que YouTube Premium cobra)
-- **Descarga de vídeos y audio** directamente
-- **Sin cuenta de Google** necesaria
-- Importa tus suscripciones desde YouTube
+- **Sin anuncios** (ni bloqueador hace falta)
+- **Reproducción en segundo plano** (lo que cobra Premium)
+- **Descarga de vídeo y audio**
+- **Sin cuenta de Google**
+- Importa tus suscripciones de YouTube
 
-Honestamente, la experiencia es mejor que la app oficial de YouTube en muchos aspectos.
+Para mí es mejor que la app oficial en varias cosas.
 
 ### Otras apps útiles
 
-- **F-Droid**: Tienda de apps de código abierto. Muchas apps de privacidad y utilidades.
-- **Obtainium**: Gestor de actualizaciones que descarga directamente desde GitHub/GitLab.
+- **F-Droid**: tienda de código abierto, con muchas apps de privacidad y utilidades.
+- **Obtainium**: actualiza apps bajándolas de GitHub/GitLab.
 
 ## Problemas que tuve y cómo los solucioné
 
 ### "No puedo encontrar mi dispositivo con adb"
 
-**Problema**: Al conectar el teléfono, `adb devices` no mostraba nada.
+**Problema**: `adb devices` no mostraba nada.
 
-**Solución**: Asegurarme de que la depuración USB estaba activada y que había aceptado el aviso de depuración en la pantalla del teléfono. En Linux, a veces necesitas añadir reglas udev:
+**Solución**: revisar que la depuración USB estaba activa y que había aceptado el aviso en el móvil. En Linux a veces hacen falta reglas udev:
 
 ```bash
 # Crear regla udev para Xiaomi
@@ -995,46 +888,46 @@ sudo udevadm control --reload-rules
 
 ### "El recovery no arranca"
 
-**Problema**: Después de flashear el recovery, el teléfono arrancaba en el sistema normal en vez del recovery.
+**Problema**: después de flashear el recovery, arrancaba el sistema normal.
 
-**Solución**: Con particiones A/B, hay que tener cuidado con los slots. Usé `fastboot --set-active=a` para asegurarme de estar en el slot correcto, y reinicié directamente a recovery sin pasar por el sistema normal.
+**Solución**: en A/B hay que vigilar los slots. Usé `fastboot --set-active=a` para ponerme en el bueno y reinicié directo a recovery, sin pasar por el sistema.
 
 ### "La ROM no instala por firma"
 
-**Problema**: Al intentar sideload, el recovery rechazaba la ROM por verificación de firma.
+**Problema**: el recovery rechazaba la ROM por la firma.
 
-**Solución**: En el Lineage Recovery, desactivar la verificación de firma antes de instalar. Esto es normal en ROMs no oficiales.
+**Solución**: en Lineage Recovery, desactivar la verificación de firma antes de instalar. Es lo normal con ROMs no oficiales.
 
 ### El bootloop
 
-**Problema**: Después de instalar la ROM, el teléfono se quedaba en un bucle de reinicio infinito mostrando el logo.
+**Problema**: después de instalar, el teléfono se reiniciaba en bucle con el logo.
 
-**Solución**: Formatear la partición data desde el recovery (esto borra todos los datos del usuario) y volver a flashear la ROM. Los bootloops suelen ocurrir cuando hay restos del sistema anterior que son incompatibles con la nueva ROM.
+**Solución**: formatear data desde el recovery (se borra todo) y volver a flashear. Los bootloops suelen venir de restos del sistema viejo que no encajan con la ROM nueva.
 
 ## Disclaimers importantes
 
-Antes de que te lances a hacer esto:
+Antes de lanzarte:
 
-- **Pierdes la garantía**: Desbloquear el bootloader invalida la garantía del fabricante.
-- **Riesgo de brick**: Si algo sale mal, puedes dejar el teléfono inutilizable (aunque con el Mi A2 es bastante difícil hacer un brick permanente gracias a EDL mode).
-- **Haz backup de todo**: Antes de empezar, saca todas tus fotos, contactos y datos importantes.
-- **Lee antes de actuar**: Lee el thread completo de XDA antes de flashear nada. Los comentarios de otros usuarios son oro puro.
-- **Batería cargada**: Asegúrate de tener al menos un 70% de batería antes de empezar.
+- **Garantía**: desbloquear el bootloader te la quita.
+- **Brick**: si sale mal, puedes dejar el móvil inservible (aunque el Mi A2 es difícil de matar del todo gracias al modo EDL).
+- **Backup**: saca fotos, contactos y todo lo importante.
+- **Lee**: pásate por el hilo de XDA entero antes de flashear. Los comentarios valen oro.
+- **Batería**: al menos un 70%.
 
 ## Conclusión
 
-Lo que empezó como "voy a instalar una ROM rápido" se convirtió en varias horas de investigación, pruebas fallidas y aprendizaje. Pero el resultado valió la pena:
+Empezó como "instalo una ROM y listo" y acabó en horas de buscar, probar y aprender. Mereció la pena:
 
-- **Teléfono con Android actualizado** en lugar de Android 10 abandonado.
-- **Más rápido** que con el sistema original (las Custom ROMs suelen estar más optimizadas).
-- **Sin bloatware** ni apps preinstaladas innecesarias.
-- **Apps alternativas** que en muchos casos son mejores que las oficiales.
-- **Conocimiento adquirido** sobre cómo funciona Android a bajo nivel.
+- **Android actualizado**, no el Android 10 abandonado.
+- **Más rápido** que el original (las Custom ROMs suelen ir más finas).
+- **Sin bloatware**.
+- **Apps alternativas** que en varios casos son mejores.
+- **Conocimiento** de cómo funciona Android por dentro.
 
-Un teléfono que iba directo a un cajón ahora es perfectamente funcional para el día a día: navegar, ver vídeos, escuchar música, mensajería, y mucho más.
+Un móvil que iba al cajón sirve hoy para navegar, ver vídeos, escuchar música, mensajería y bastante más.
 
-Si tienes un teléfono viejo acumulando polvo, dale una oportunidad antes de tirarlo. No solo estás ahorrando dinero, estás reduciendo basura electrónica y aprendiendo cosas que la mayoría de usuarios nunca verán.
+Si tienes uno viejo criando polvo, pruébalo antes de tirarlo. Ahorras dinero, generas menos basura electrónica y aprendes cosas que mucha gente no llega a ver.
 
 ---
 
-*Si tienes alguna pregunta o quieres compartir tu experiencia con Custom ROMs, no dudes en contactarme por [LinkedIn](https://linkedin.com/in/raul-casado) o [GitHub](https://github.com/RaulCasado).*
+*Si te surge alguna duda o quieres contar tu experiencia con Custom ROMs, me tienes en [LinkedIn](https://linkedin.com/in/raul-casado) o [GitHub](https://github.com/RaulCasado).*
