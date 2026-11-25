@@ -1,8 +1,8 @@
 ---
 title: 'A Server at Home: What I Took Back From the Cloud, and What I Didn''t'
-description: 'How I turned a second-hand mini PC into a home server for photos, music, books and passwords. The alternatives I rejected and why, the honest downsides of each service, and why right now is a bad time to buy hardware. Updated with a 50-day audit of the ad blocker: what I found broken, how to measure it, and the two times I got the diagnosis wrong.'
+description: 'How I turned a second-hand mini PC into a home server for photos, music, books and passwords. The alternatives I rejected and why, the honest downsides of each service, and why right now is a bad time to buy hardware. Updated with the 50-day ad blocker audit and the November state: 32 GB, local AI, Home Assistant and a backup that is still manual.'
 pubDate: '2026-09-08'
-updatedDate: '2026-09-13'
+updatedDate: '2026-11-26'
 heroImage: '../../../assets/blog/homelab-cover-en.jpg'
 heroImageAlt: 'A compact desktop mini PC, the kind of machine that runs a home server'
 tags: ['linux', 'devops', 'security']
@@ -11,7 +11,7 @@ lang: 'en'
 
 ## What this is about
 
-There's a mini PC running in a corner of my flat. It's been up for eight days straight without me touching it, and right now it holds my photos, my music, my books and my passwords. None of that goes through Google any more.
+There's a mini PC running in a corner of my flat. It has been up for months, with the occasional restart for maintenance, and right now it holds my photos, my music, my books and my passwords. None of that goes through Google any more.
 
 This post is how I got there: what a server actually is when you look closely, which alternatives I weighed at each decision, and why I picked what I picked. It also covers what **doesn't** work as smoothly as an enthusiastic tutorial suggests, because there are real downsides and I'd rather say them out loud.
 
@@ -23,9 +23,9 @@ A server isn't a kind of computer. It's a **role** a computer plays.
 
 Your laptop is built for you to sit in front of it: screen, keyboard, and it sleeps when you close the lid. A server is a computer you never sit in front of. It's on all the time, with no screen or keyboard attached, waiting for other devices to ask it for things over the network. You talk to it from your phone or your laptop, and it answers.
 
-That's genuinely all there is to it. When you open Instagram, your phone asks a Meta server for photos. When I open my gallery, my phone asks a box sitting four metres away. The difference isn't technical: it's whose box it is.
+That's really all there is to it. When you open Instagram, your phone asks a Meta server for photos. When I open my gallery, my phone asks a box sitting four metres away. The difference is whose box it is.
 
-"Server" doesn't mean a rack with blinking lights either. Mine is a refurbished office mini PC, about the size of a thick book, drawing less power than an old light bulb.
+And "server" doesn't mean a rack with blinking lights either. Mine is a refurbished office mini PC, about the size of a thick book, drawing less power than an old light bulb.
 
 ## The hardware: a second-hand office PC
 
@@ -37,9 +37,9 @@ I bought an **HP ProDesk 400 G6 Mini**. Here's what's in it:
 - Integrated Intel UHD 630 graphics, no dedicated card
 - Ubuntu 26.04 LTS
 
-Why an office mini PC and not something else? I considered three options.
+Why an office mini PC and not something else? I looked at three options.
 
-A **Raspberry Pi** is what everyone recommends for starting out, and it's good advice: cheap, tiny, sips power. I ruled it out because I wanted this thing to do demanding work — processing photos, maybe AI models — and a Pi runs out of headroom the moment you ask for more than file serving. SD card storage is also a known failure point.
+A **Raspberry Pi** is what everyone recommends for starting out, and it's good advice: cheap, tiny, sips power. I ruled it out because I wanted this thing to do demanding work (processing photos, maybe AI models), and a Pi runs out of headroom the moment you ask for more than file serving. SD card storage is also a known failure point.
 
 A **commercial NAS** (a Synology, say) is the comfortable option: it comes with its own OS, its apps, a polished interface. I looked at it seriously, and got as far as comparing models and drives. I ruled it out for two reasons: it costs noticeably more for the power you get, and it locks you into their ecosystem. If one day I want to install something Synology doesn't like, that's a problem I simply don't have on plain Ubuntu.
 
@@ -63,11 +63,11 @@ Downsides? Two, and they're real.
 
 First: **anyone who wants access has to install Tailscale**. If I want to show my dad the photos on his phone, I can't just send him a link. That's genuine friction.
 
-Second: I depend on a third-party service for coordination. Tailscale can't see my traffic — that's end-to-end encrypted — but it does manage who may connect to whom. There's [Headscale](https://github.com/juanfont/headscale), a self-hosted coordination server, and running that would be the fully consistent choice. I haven't, because it's one more piece to maintain, and I've been picking my battles.
+Second: I depend on a third-party service for coordination. Tailscale can't see my traffic (that's end-to-end encrypted), but it does manage who may connect to whom. There's [Headscale](https://github.com/juanfont/headscale), a self-hosted coordination server, and running that would be the fully consistent choice. I haven't, because it's one more piece to maintain, and I've been picking my battles.
 
 ## Photos: the hardest one to give up
 
-Google Photos was the toughest thing to replace. Not the photos themselves, but everything around them: automatic backup, a search that finds "beach" without anyone tagging anything, faces grouped together.
+Google Photos was the toughest thing to replace. Automatic backup, a search that finds "beach" without anyone tagging anything, faces grouped together: the photos themselves were the easy part.
 
 I compared six options. The three that got far:
 
@@ -77,17 +77,17 @@ I compared six options. The three that got far:
 
 **Immich** won. It's effectively a functional clone of Google Photos: native app, background auto-backup, semantic search, face recognition. And a huge community.
 
-Now, the downside I'm not going to skip: **Immich breaks things across major versions**. It reached stable in October 2025, and by July 2026 version 3.0 already brought a mandatory migration of the vector search engine. The project itself recommends not relying on it as your only copy. I update by reading release notes, never blindly.
+**Immich breaks things across major versions**, and I won't hide that. It reached stable in October 2025, and by July 2026 version 3.0 already brought a mandatory migration of the vector search engine. The project itself recommends not relying on it as your only copy. I update by reading release notes, never blindly.
 
 It's using 9.2 GB with what I've put in so far.
 
 ## Music: where the downside bites hardest
 
-Here I run **Navidrome**, and the choice was easy. I considered Jellyfin (which does video too, but wants 2 to 4 GB of RAM) and Funkwhale (built for a federated network, which isn't what I need). Navidrome runs in about 50 MB of RAM and speaks the Subsonic API, the de facto standard — which means I can pick from dozens of mobile apps instead of being tied to one.
+Here I run **Navidrome**, and the choice was easy. I considered Jellyfin (which does video too, but wants 2 to 4 GB of RAM) and Funkwhale (built for a federated network, which isn't what I need). Navidrome runs in about 50 MB of RAM and speaks the Subsonic API, the de facto standard. That means I can pick from dozens of mobile apps instead of being tied to one.
 
 But this is where the most serious downside of the whole setup lives, and I want to be blunt about it because it's the one you feel daily.
 
-**When your music lives on a server, you need a connection to listen to it.** If I get on the metro and lose signal, the music stops. If the files were on my phone, it wouldn't. Spotify has the same problem and solves it with offline downloads; that exists here too — Tempo, the app I use, syncs for offline listening — but it's a manual step you have to remember, not something that just happens.
+**When your music lives on a server, you need a connection to listen to it.** If I get on the metro and lose signal, the music stops. If the files were on my phone, it wouldn't. Spotify has the same problem and solves it with offline downloads; that exists here too (Tempo, the app I use, syncs for offline listening), but it's a manual step you have to remember, not something that just happens.
 
 It's an honest trade: I get a library that's genuinely mine, that nobody can pull from a catalogue, at whatever quality I choose. I lose the convenience of it simply always working.
 
@@ -97,7 +97,7 @@ One practical detail that cost me an afternoon: **AIMP, the player I used on And
 
 This is the part that's given me the most satisfaction, and the part I expected least.
 
-I have a Kobo. E-readers have little storage, so you end up doing a clear-out every so often, deciding what to delete. A server ends that: **the whole library lives on the server and the Kobo only carries what I'm reading now**. When I finish, I remove it and pull down another. Storage stops being a consideration.
+I have a Kobo. E-readers have little storage, so every so often you do a clear-out and decide what to delete. A server ends that: **the whole library lives on the server and the Kobo only carries what I'm reading now**. When I finish, I remove it and pull down another. Storage stops being a consideration.
 
 Six options compared again. The real fight was between two.
 
@@ -105,7 +105,7 @@ Six options compared again. The real fight was between two.
 
 **Calibre-Web-Automated** won for one very specific reason: **it syncs natively with the Kobo over WiFi**. With Kavita I'd have to install KOReader on the device for OPDS access. That means messing with the Kobo, and I didn't fancy it. CWA also has an "ingest" folder: drop an EPUB in and it fixes the metadata, finds a cover and files it away. I was starting from a pile of loose unsorted files, so that saved me hours.
 
-There's an architectural exception here worth explaining: **the Kobo is the only device that doesn't come in over Tailscale**. It can't — it's an e-reader, you can't install a VPN on it. So this one service is open to my home network. That's a deliberate concession, not an oversight: the exposed surface is my WiFi, not the internet.
+One exception to the architecture: **the Kobo is the only device that doesn't come in over Tailscale**. It can't. It's an e-reader, you can't install a VPN on it. So this one service is open to my home network. That's a deliberate concession, not an oversight: the exposed surface is my WiFi, not the internet.
 
 ## Passwords: the most useful of the lot
 
@@ -113,7 +113,7 @@ There's an architectural exception here worth explaining: **the Kobo is the only
 
 Of all the services, this is the one that's changed my daily life most. Long, distinct passwords everywhere, autofill on phone and browser, and the database sitting in my flat.
 
-A nice technical detail: the password manager **insists on real HTTPS**, even over a private network. The reason is that the web vault uses the browser's Web Crypto API, which only works in a "secure context". Without HTTPS the page loads but encryption fails silently, which is the worst possible way to fail.
+A nice technical detail: the password manager **insists on real HTTPS**, even over a private network. The web vault uses the browser's Web Crypto API, which only works in a "secure context". Without HTTPS the page loads but encryption fails silently, which is the worst possible way to fail.
 
 I solved it without standing up a reverse proxy, which is what I expected to have to do: Tailscale can issue a real Let's Encrypt certificate for the server's name inside my private network and act as the proxy itself. A whole container saved.
 
@@ -123,7 +123,7 @@ I solved it without standing up a reverse proxy, which is what I expected to hav
 
 The nice thing about doing it at network level is that it works on devices where you can't install a blocker: the TV, the console, a visitor's phone.
 
-I considered **Pi-hole**, the best known one. It lost for a concrete reason: encrypting DNS queries needs a separate helper piece, and the method half the community used — `cloudflared` in proxy mode — stopped working in February 2026 after a change on Cloudflare's side. AdGuard Home has that built in. I also looked at **Technitium**, technically superior at managing DNS zones, but that solves a problem I don't have yet. Deploying a full authoritative DNS server to block ads is a sledgehammer for a nut.
+I considered **Pi-hole**, the best known one. It lost for a concrete reason: encrypting DNS queries needs a separate helper piece, and the method half the community used (`cloudflared` in proxy mode) stopped working in February 2026 after a change on Cloudflare's side. AdGuard Home has that built in. I also looked at **Technitium**, technically superior at managing DNS zones, but that solves a problem I don't have yet. Deploying a full authoritative DNS server to block ads is a sledgehammer for a nut.
 
 *Fifty days later I went to check whether this was really doing what I thought. The short answer is yes, but with three holes that weren't visible from the dashboard: the full story is in the update at the end, with the real figures and the commands to get them.*
 
@@ -131,11 +131,11 @@ I considered **Pi-hole**, the best known one. It lost for a concrete reason: enc
 
 I liked the idea of running my own mail on my own domain. I researched it and dropped it, and I think that's the most useful decision in the whole project.
 
-The problem isn't setting it up. There are stacks that stand up a complete mail server in an afternoon. The problem is making it **work**:
+Setting it up is the easy part. There are stacks that stand up a complete mail server in an afternoon. Making it **work** is another matter:
 
-**IP reputation.** A new mail server starts with zero reputation. Gmail and Outlook treat any IP they don't recognise as suspect by default. Without SPF, DKIM and DMARC tuned over months, your mail lands in spam or bounces without telling you. That isn't a task, it's indefinite maintenance.
+**IP reputation.** A new mail server starts with zero reputation. Gmail and Outlook treat any IP they don't recognise as suspect by default. Without SPF, DKIM and DMARC tuned over months, your mail lands in spam or bounces without telling you. Nobody finishes that job; it's maintenance forever.
 
-**And the one that finished it: my ISP blocks outbound port 25** and won't let me set reverse DNS on my home IP. Without that, no amount of perfect configuration sends reliable mail from here. It's not a limitation I can fix.
+**And the one that finished it: my ISP blocks outbound port 25** and won't let me set reverse DNS on my home IP. Without that, no amount of perfect configuration sends reliable mail from here. I can't fix that.
 
 So mail stays with a managed provider. Sometimes the right answer is not to self-host something, and I think saying so is more honest than pretending everything is doable.
 
@@ -145,17 +145,17 @@ Beyond the services, the server is **a place to break things without consequence
 
 Before, when I wanted to try a database, an odd container or a web dashboard, I'd install it on my laptop and end up with a system full of half-uninstalled junk. Now I spin it up on the server, try it, and if it doesn't convince me I delete the container and there's no trace left.
 
-That's where personal dashboards live: a board showing the state of my stuff, a cron job that collects something each morning, a small API for a project. Things that would each cost a monthly subscription on a managed service, and here are just one more config file.
+That's where personal dashboards live: a board showing the state of my stuff, a cron job that collects something each morning, a small API for a project. On a managed service each of those would cost a monthly subscription. Here they're one more config file.
 
 ## Tying it in with local AI
 
 A few weeks ago I wrote about [running local AI on an old PC](/en/blog/local-ai-lab-old-pc). That experiment was on a different machine, with a dedicated GPU, and the main conclusion was that **small, specialised models beat the big ones** on nearly every real task I set them.
 
-That fits this server better than it might seem. A small 4B model dedicated to one job — classifying, extracting structured data, answering questions about my notes — doesn't need a high-end GPU. And the hard part is already built here: the data.
+That fits this server better than it might seem. A small 4B model dedicated to one job (classifying, extracting structured data, answering questions about my notes) doesn't need a high-end GPU. And the hard part is already built here: the data.
 
 What makes sense to run here:
 
-- **RAG over my own notes**: search my documents and have a model answer citing the retrieved passages. In that experiment I learned the deciding factor isn't the model, it's retrieval: with no RAG it got 2 of 7 questions right, and with multiple retrieval queries that climbed to 5 of 7.
+- **RAG over my own notes**: search my documents and have a model answer citing the retrieved passages. That experiment taught me the deciding factor isn't the model, it's retrieval: with no RAG it got 2 of 7 questions right, and with multiple retrieval queries that climbed to 5 of 7.
 - **A small assistant** for concrete, repetitive tasks, running overnight with nobody watching.
 - **Dashboards fed by my own data**, without sending anything to an external API.
 
@@ -165,7 +165,7 @@ But there's an honest limit: **this server has no dedicated GPU**. The integrate
 
 Three things surprised me when I audited the machine:
 
-**The RAM runs in single channel.** The 16 GB is a single stick, with the second slot empty. That halves memory bandwidth. For serving photos it's irrelevant, but it's exactly the bottleneck that hurts most in CPU model inference. Fixing it means adding a second identical stick.
+**The RAM runs in single channel.** The 16 GB is a single stick, with the second slot empty, and that halves memory bandwidth. For serving photos it's irrelevant. It's exactly the bottleneck that hurts most in CPU model inference. Fixing it means adding a second identical stick.
 
 **The network negotiates at 100 Mb/s.** The server's card supports Gigabit; the router port it's plugged into doesn't. That caps transfers at around 12 MB/s, which you notice uploading a large batch of photos. Not the server's fault, and fixable with a better cable or a switch.
 
@@ -175,7 +175,7 @@ Of the three, the only one I'd genuinely consider addressing is the RAM. And tha
 
 ## Why now is a bad time to buy
 
-If you've read this far thinking about building one, here's the important warning.
+If you've read this far thinking about building one, here's the warning.
 
 **Memory and storage prices have gone through the roof.**
 
@@ -198,9 +198,9 @@ If you already have hardware, it's a good moment to **squeeze it**. I have 405 G
 
 If you were about to buy, **wait if you can**. And if you can't wait, look at the used and refurbished market, which is exactly where mine came from and where these prices bite least.
 
-My RAM upgrade — the €30-40 a stick cost a year ago — doesn't add up right now. It stays on the list for later.
+My RAM upgrade (the €30-40 a stick cost a year ago) doesn't add up right now. It stays on the list for later.
 
-Same story with the NAS. I've studied it — compared models, drives, capacities — and the honest conclusion was that **I don't need one yet**. With 405 GB free, spending €300 or more on storage I don't need, at the worst pricing moment of the decade, would be buying for the sake of buying.
+Same story with the NAS. I've studied it (compared models, drives, capacities) and the honest conclusion was that **I don't need one yet**. With 405 GB free, spending €300 or more on storage I don't need, at the worst pricing moment of the decade, would be buying for the sake of buying.
 
 ## Pros and cons, briefly
 
@@ -224,7 +224,7 @@ Same story with the NAS. I've studied it — compared models, drives, capacities
 
 ## Conclusion
 
-What surprised me most wasn't the technical side. It was realising how many of the things we pay subscriptions for are, underneath, fairly simple: somewhere to keep files and a decent app to view them with. What you're paying for, nearly always, is the convenience of someone else handling it.
+What surprised me most was realising how many of the things we pay subscriptions for are, underneath, fairly simple: somewhere to keep files and a decent app to view them with. What you're paying for, nearly always, is the convenience of someone else handling it.
 
 That convenience has real value, and I won't pretend otherwise. There are days I'd happily let Google deal with it. But when the price is that your photos, your music and your passwords live on someone else's computer, under their rules and their changing terms, handling it myself comes out ahead.
 
@@ -239,7 +239,7 @@ And if it's the hardware holding you back: look at the refurbished market, which
 
 I wrote this post when the server had been running for eight days. Fifty days later I sat down to check whether the ad blocker was actually doing what I thought it was doing.
 
-Not entirely. And the striking part is that **none of what I found was visible in the dashboard** — I had to go down to the raw log. Here's the whole process, including the two times I got the diagnosis wrong, because those are the ones worth reading.
+Not entirely. And the striking part is that **none of what I found was visible in the dashboard**. I had to go down to the raw log. Here's the whole process, including the two times I got the diagnosis wrong, because those are the ones worth reading.
 
 ### First problem: the dashboard couldn't answer me
 
@@ -286,7 +286,7 @@ END {
 }' | sort -k2 -rn
 ```
 
-A note on method: the first time round I copied the file to the server's `/tmp` to work with it more comfortably. 626 MB written to a machine I was supposedly auditing **without touching anything**. I deleted it afterwards, but the right way is the one above — everything through a pipe, nothing written to disk.
+A note on method: the first time round I copied the file to the server's `/tmp` to work with it more comfortably. 626 MB written to a machine I was supposedly auditing **without touching anything**. I deleted it afterwards, but the right way is the one above: everything through a pipe, nothing written to disk.
 
 And the first thing that came out of it was already interesting: **the filter doesn't pay off equally for everyone**. The Fire TV Stick had 55.7% of everything it asked for blocked. My work laptop, 6.8%, because its traffic is GitHub and container registries, not advertising. The device that benefits most from a blocker is always **the one you can't control from the inside**.
 
@@ -301,7 +301,7 @@ docker logs adguardhome --since 12h 2>&1 | grep -c "exchange failed"
 # 131
 ```
 
-131 failures in 12 hours, all `unexpected EOF` — the provider dropping the HTTPS connection mid-query. And the affected domains weren't ads, they were things I use daily:
+131 failures in 12 hours, all `unexpected EOF`: the provider was dropping the HTTPS connection mid-query. And the affected domains weren't ads, they were things I use daily:
 
 ```bash
 docker logs adguardhome --since 12h 2>&1 | grep "exchange failed" \
@@ -323,7 +323,7 @@ Opening the config, I saw the upstream was `dns10.quad9.net`. Quad9 has two bran
 | `dns.quad9.net` | Blocks malware domains and **validates DNSSEC** |
 | `dns10.quad9.net` | Neither |
 
-I had the second one. And at the same time I had `enable_dnssec` turned on in AdGuard — asking for the authenticity seal from a server that doesn't check it. Seal applied, nobody looking at it.
+I had the second one. And at the same time I had `enable_dnssec` turned on in AdGuard, asking for the authenticity seal from a server that doesn't check it. Seal applied, nobody looking at it.
 
 This wasn't bad luck: those are the two that circulate most in tutorials, and the small number doesn't exactly shout "this is the one without the protections".
 
@@ -331,23 +331,23 @@ This wasn't bad luck: those are the two that circulate most in tutorials, and th
 
 Four fields under *Settings → DNS settings*, no restart needed:
 
-**Upstream DNS servers** — two of them, on different networks so they don't go down together:
+**Upstream DNS servers**, two of them, on different networks so they don't go down together:
 
 ```
 https://dns.quad9.net/dns-query
 https://cloudflare-dns.com/dns-query
 ```
 
-**Fallback DNS servers** — this was empty, and it's the real safety net. The key point: this fallback **still goes through the filter**, because the blocker checks its blocklist *before* going out to ask. Blocked domains never reach the upstream at all. That's the crucial difference from the router's backup DNS, which filters nothing:
+**Fallback DNS servers**. This was empty, and it's the real safety net. This fallback **still goes through the filter**, because the blocker checks its blocklist *before* going out to ask. Blocked domains never reach the upstream at all. That's the difference that matters compared with the router's backup DNS, which filters nothing:
 
 ```
 9.9.9.9
 149.112.112.112
 ```
 
-**Bootstrap servers** — the ones that resolve the encrypted provider's own hostname at startup. Mine still pointed at the old variant; I moved them to the good one.
+**Bootstrap servers**, the ones that resolve the encrypted provider's own hostname at startup. Mine still pointed at the old variant; I moved them to the good one.
 
-**Resolution mode: I left it on `load_balance`, not `parallel`.** `parallel` sends every query to **all** providers and keeps the first answer. More resilient, yes — but it also hands each provider a complete copy of everything your house does. With the fallback properly filled in, `load_balance` already covers the failure without that toll.
+**Resolution mode: I left it on `load_balance`, not `parallel`.** `parallel` sends every query to **all** providers and keeps the first answer. More resilient, yes, but it also hands each provider a complete copy of everything your house does. With the fallback properly filled in, `load_balance` already covers the failure without that toll.
 
 While I was in there I also raised statistics retention from 24 hours to **90 days**, which is what had forced me down to the raw log in the first place.
 
@@ -370,7 +370,7 @@ docker exec adguardhome cat /opt/adguardhome/work/data/querylog.json \
 
 A real split across the two new ones, and the old one with two leftover queries from just before the change. **That** is a verification.
 
-One more step worth taking: AdGuard has a button to test upstreams before you save them (`POST /control/test_upstream_dns` if you're going via the API). All four green **before** applying, not after.
+One more step: AdGuard has a button to test upstreams before you save them (`POST /control/test_upstream_dns` if you're going via the API). All four green **before** applying, not after.
 
 And the final check, the old-fashioned one:
 
@@ -416,7 +416,7 @@ I like this mistake because the data was correct and the reasoning looked solid.
 
 This one was real, and it's the most interesting to detect.
 
-Plenty of phones and browsers ship an option called **"Private DNS"** or **"Secure DNS"** that sends queries encrypted to a specific server — usually Google or Cloudflare — **bypassing your network's DNS entirely**. If it's on, that device never touches your filter and you never find out: it doesn't show up as "not blocked", it simply **doesn't show up**.
+Plenty of phones and browsers ship an option called **"Private DNS"** or **"Secure DNS"** that sends queries encrypted to a specific server, usually Google or Cloudflare, **bypassing your network's DNS entirely**. If it's on, that device never touches your filter and you never find out: it doesn't show up as "not blocked", it simply **doesn't show up**.
 
 But it leaves a trace. To talk to `dns.google`, you first have to **find out where** `dns.google` is. And that question does come to you:
 
@@ -431,7 +431,7 @@ Worth checking these too, the signatures of the other providers: `cloudflare-dns
 
 ### How I worked out which device was which
 
-Here's the fun part. My router had been swapped in the meantime, so **every IP on the network was different** from the ones in my notes. I had five culprits and no names.
+My router had been swapped in the meantime, so **every IP on the network was different** from the ones in my notes. I had five culprits and no names.
 
 The solution was to identify them **by what they ask for**. Devices query their manufacturer's domains constantly, and that's a reasonably reliable fingerprint:
 
@@ -466,7 +466,7 @@ brave://settings/security   →   "Use secure DNS"   →   turn off
 
 In Chrome it's `chrome://settings/security`, in Edge `edge://settings/privacy`. Same engine, same setting, three different paths. And if you turn it off and it **still** shows up, then it's the operating system: Windows 11 has its own DNS-over-HTTPS under *Settings → Network & internet → [your connection] → DNS server assignment*.
 
-**The verification:** `dns.google` went from 32 queries in an hour to **zero**, with the PC in active use. Though honesty demands a caveat — the last query landed a few minutes before I touched the setting, so the correlation is good but it isn't a clean proof. I wrote it down that way in my notes rather than selling it as confirmed.
+**The verification:** `dns.google` went from 32 queries in an hour to **zero**, with the PC in active use. Though honesty demands a caveat: the last query landed a few minutes before I touched the setting, so the correlation is good but it isn't a clean proof. I wrote it down that way in my notes rather than selling it as confirmed.
 
 ### Bonus detective work: two addresses, one machine
 
@@ -508,7 +508,7 @@ The only thing left from it is statistical: those three days alone account for 7
 
 It's the question everyone asks after two months. I had four lists and **899,911 rules**, and the temptation to go up a level.
 
-The log lets you answer it with a measurement instead of an opinion, because the blocker records **which list** caught each block. And since it evaluates lists in order and keeps the first match, what each list picks up is **whatever the previous ones didn't cover** — its marginal contribution, literally.
+The log lets you answer it with a measurement instead of an opinion, because the blocker records **which list** caught each block. And since it evaluates lists in order and keeps the first match, what each list picks up is **whatever the previous ones didn't cover**, its marginal contribution, literally.
 
 ```bash
 docker exec adguardhome cat /opt/adguardhome/work/data/querylog.json \
@@ -522,13 +522,13 @@ docker exec adguardhome cat /opt/adguardhome/work/data/querylog.json \
 | The "Normal" list | 181,395 | 18.0% |
 | **The largest of the four** | **335,226** | **1.3%** |
 
-There's the answer. **The list with the most rules of all contributes 1.3%**, because by the time its turn comes the other three have already caught nearly everything. A fifth, more aggressive list would contribute less still: it can only catch what four catalogues of almost a million rules deliberately let through.
+**The list with the most rules of all contributes 1.3%**, because by the time its turn comes the other three have already caught nearly everything. A fifth, more aggressive list would contribute less still: it can only catch what four catalogues of almost a million rules deliberately let through.
 
 And there's a second figure that settles it. Of the twelve most blocked domains on my network, **only one is classic display advertising**. The rest are logs from a streaming platform, analytics from my bank's app, error reporting, telemetry from a messaging client, a browser, a phone manufacturer. The filter's heavy lifting today isn't hiding ads: it's **cutting off tattletales**.
 
 And the ads I still see? The big video platforms stitch the ad **inside the stream itself**, from the same domain as the film. No list, at any level of aggression, can touch that without breaking the whole platform.
 
-The cost, by contrast, is very concrete. In fifty days I **haven't had to write a single exception**. That zero is exactly the budget you'd spend going up a level — and with my current lists I already block WhatsApp's telemetry, my bank app's analytics and Firebase's remote config. If one more notch bites any of that, the people left without a working app are my family, the symptom is vague ("it's slow", "it won't load"), and the only person who can fix it is me.
+The cost, by contrast, is very concrete. In fifty days I **haven't had to write a single exception**. That zero is exactly the budget you'd spend going up a level, and with my current lists I already block WhatsApp's telemetry, my bank app's analytics and Firebase's remote config. If one more notch bites any of that, the people left without a working app are my family, the symptom is vague ("it's slow", "it won't load"), and the only person who can fix it is me.
 
 **Decision: don't harden.** Marginal benefit of around 1%, on telemetry rather than visible ads; cost, false positives borne by four people who are never going to suspect DNS.
 
@@ -536,7 +536,7 @@ The cost, by contrast, is very concrete. In fifty days I **haven't had to write 
 
 The other recurring question. Two ways to frame it, and they're worth separating.
 
-**In series, one behind the other: it's worse, not better.** It adds no coverage — same mechanism, same lists, so the second one can only catch that ~1% — and it costs three things: latency on top of what's already there; availability that **multiplies downwards**, because two components in series both have to be alive; and, worst of all, it **destroys per-client attribution**. The one at the back would see a single address, the one in front, instead of forty real devices. Everything you've just read — that the Fire TV Stick blocks 55.7%, that five devices are escaping, that the noise came from the server itself — would be invisible.
+**In series, one behind the other: it's worse, not better.** It adds no coverage (same mechanism, same lists, so the second one can only catch that ~1%) and it costs three things: latency on top of what's already there; availability that **multiplies downwards**, because two components in series both have to be alive; and, worst of all, it **destroys per-client attribution**. The one at the back would see a single address, the one in front, instead of the forty real devices. Everything you've just read (that the Fire TV Stick blocks 55.7%, that five devices are escaping, that the noise came from the server itself) would be invisible.
 
 **In parallel, as redundancy: right problem, wrong tool.** The single point of failure is real. But on the same machine it isn't redundancy (same disk, same Docker, same reboots), and on a different machine you get **two sets of lists drifting apart**, two dashboards, and the most maddening failure mode there is: *"it works sometimes"*, depending on which one happened to answer. Pi-hole also has no native encrypted DNS, which is precisely why I didn't pick it in the first place.
 
@@ -551,7 +551,7 @@ When I set this up I put Google's public DNS as the second server on the router,
 - **With it**: the server goes down, there's internet **unfiltered**, and nobody notices for days.
 - **Without it**: DNS breaks visibly, somebody tells you within five minutes, and you fix it.
 
-I've already lived through the first version: when my router got swapped, the whole house lost filtering and **nobody noticed** until I went looking. That's exactly the silent failure.
+I've already lived through the first version: when my router got swapped, the whole house lost filtering and **nobody noticed** until I went looking. That's the silent failure in action.
 
 So it needs changing to my own server's address. But **in this order**: the fallback inside the blocker first (which does filter), and only once that's been stable for a few days, close the router's door. The other way round, one provider outage leaves the whole house with no internet.
 
@@ -594,6 +594,67 @@ getent hosts github.com         # normal IP = resolving
 **But measuring isn't the same as glancing at the dashboard.** All three broken things had been sitting there for weeks and none was visible from the interface. If you build something like this, put a date in the calendar to go and look at the raw data.
 
 **And the two times I got it wrong, I got it wrong the same way**: I had a correct piece of data, built a plausible story on top of it, and didn't look for an equally simple alternative explanation. "It doesn't appear" meant "it's switched off". "146,000 queries" meant "six weeks ago". The data was never wrong; the hurry to interpret it was.
+
+## Update: 26 November 2026, the server that started talking
+
+Since I wrote this, the server has changed more than in the previous eight months. Not because it has more services, but because I started using it for things I used to do in the cloud or on the laptop. I also got several things wrong in this post, so this section is half update and half correction.
+
+### What changed in the hardware
+
+- **32 GB in dual channel.** I bought a used 16 GB module for €59.90 and installed it next to the one I already had. Local model generation went up 47% (Gemma from 6.48 to 9.55 t/s; Ling from 18.89 to 27.67). The memtest with 6 processes × 4 GB ran for 70 minutes without errors, and the full memtest86+ confirmed it later.
+- **The link runs at 1 Gb/s, not 100 Mb/s.** The post said 100 Mb/s and blamed the router. It was a loose cable or connector. After reseating it, the link negotiated 1000 Mbps full duplex. Correction.
+- **Disk:** 106 GB used out of 466, about 360 GB free. Still plenty.
+- **Temperatures:** 36 °C idle, 77 °C under sustained benchmark and a peak of 83 °C. I saw no sustained throttling. The NVMe reached 77 °C under heavy writes; its warning is at 81.85 °C.
+- **Power draw:** I have not measured it. I am not going to invent watts. The i5-10500T has a 35 W TDP, but that is not system consumption.
+
+### Three new things I actually use
+
+**Local Hermes.** A private Telegram bot for notes, calendar and a weekly summary. It uses Qwen3.6-35B-A3B at IQ4_XS, 17.7 GB, 8.2 t/s and 64K context. It scores 9/9 on the needle test at 8K, 32K and 63K. The first "hello" takes 121s cold and 22-55s warm; the Sunday summary, 36s. It does not replace a cloud model for thinking, but for my use it is enough. I wrote about it in the [Hermes post](/en/blog/hermes-telegram-ia-local).
+
+**Home Assistant.** Container 2026.11.1, about 390 MB idle, 14 days of history and access only through loopback and Tailscale. It already talks to a few things over Bluetooth. The lamp, the Tuya plug and the scale are still pending. It gave me two traps: the YAML `http:` key is no longer read in 2026.11 (it migrates to `.storage/http` and you have to confirm it within 5 minutes), and AppArmor blocked D-Bus/BlueZ with an error that blamed `NET_ADMIN`. The second one cost me more than I would like to admit.
+
+**restic copy to the old HDD.** A 1 TB Seagate that was in a drawer, 8 years old, 457 hours of use. SMART and a full 931 GB scan: 0 errors, 0 slow zones, 152 MB/s average, 52 °C. First copy: 25.5 GiB in 5:36 minutes, 24 GB on disk. `restic check` and a test restore. It was unplugged the same day. It exists, but it is still manual: there is no timer and the disk is not mounted 24/7. A checkpoint is not a backup policy.
+
+### What I tried and did not keep
+
+- **Commercial NAS:** I did not buy it. The old HDD covers the copy and the NVMe has 360 GB free. With hardware prices where they are, it does not pay off.
+- **Pi-hole or more aggressive lists:** rejected with data. The largest list contributed 1.3% of blocks and the cost was false positives in a house with non-technical users. The 50-day audit is above.
+- **Models:** I deleted 133 GB of GGUFs without a preset and about 45 GB of colibri. Ornith, Gemma and LFM2.5 were rejected for reliability, not speed. LFM2.5 ran twice as fast, but looped on tools, failed RAG 0/60 and wrote 0 words in the blog test. A benchmark is not a real use case.
+- **RAG over notes:** documented, not deployed. There is only an embeddings endpoint, no vector database. If I count it as done, I am lying.
+- **Voice and Arduino:** ideas, no purchase. The recommended voice assistant is around €59-75 and the status panel about €23. Neither is built.
+
+### The numbers, summarised
+
+| Data | Value |
+|---|---:|
+| RAM | 32 GB DDR4-2667, dual channel |
+| Local generation | 8.2 t/s with Qwen3.6-35B |
+| Context | 65,536 tokens |
+| Needle | 9/9 at 8K, 32K and 63K |
+| Disk | 106 GB used out of 466 |
+| Containers | about twenty |
+| AdGuard | 235 MiB, 0 restarts |
+| Block rate | 26.7% (measured on 12 Sep) |
+| restic copy | 25.5 GiB in 5:36 |
+
+### What is still unresolved
+
+- **Manual backups and no third copy.**
+- **One exception to "no open ports": one service.** Everything else goes through Tailscale.
+- **Home Assistant is half done.** Lamp, plug and scale pending.
+- **No GPU.** The ceiling of local AI is clear: 8.2 t/s and 64K context. For more, another machine.
+- **Sharing with people outside is still awkward.** Tailscale works, but it is not "send me a link".
+- **Power consumption is not measured.** I am not going to say "a few euros a month" without a plug meter.
+
+### What I take away
+
+**The form is not the state.** The router said one thing and handed out another; the AdGuard panel looked right and the house was not filtering. You have to ask the system what it is actually using.
+
+**The benchmark is not the real use case.** LFM2.5 won on tokens per second and lost on everything else. Qwen3.6 is still the assistant.
+
+**The bottleneck was bandwidth, not CPU.** The RAM module and the cable changed more than any model setting.
+
+**A server is not a backup.** Keeping your data in a box at home does not protect it from theft, fire or a dead disk. The copy exists; the policy does not yet.
 
 ---
 
