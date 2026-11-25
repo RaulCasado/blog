@@ -225,7 +225,7 @@ Dos días después de escribir esto volví a la tablet. Mi padre me dijo que la 
 
 No arrancaba Android. Daba igual el método (`adb reboot`, `adb reboot system`, `reboot` a secas), siempre volvía al recovery. El `uptime` confirmaba que reiniciaba de verdad, y la línea de comandos del kernel venía con `recovery_mode=1`, o sea que era el propio bootloader de Samsung el que elegía recovery.
 
-Descarté lo obvio con pruebas: la partición del kernel estaba intacta (mismo MD5 que el firmware oficial), el BCB de la partición `MISC` estaba entero a ceros, no había ningún `/cache/recovery/command` pendiente y no había ninguna tecla encallada.
+Descarté lo obvio con pruebas: la partición del kernel estaba intacta (mismo MD5 que el firmware oficial), el BCB de la partición `MISC` estaba a ceros, no había ningún `/cache/recovery/command` pendiente y no había ninguna tecla encallada.
 
 La causa resultó ser algo que no sabía: Samsung no guarda el modo de arranque en la partición `MISC`, como hace el Android estándar. Lo guarda en la partición `PARAM`. Comparando un volcado de `PARAM` con la copia que había hecho antes de empezar, apareció un registro nuevo llamado literalmente `samsung_bootmode_setting.inf`.
 
@@ -256,7 +256,7 @@ Las dos son de 2014. Google dejó de dar soporte a Android 4.4 hace años y sus 
 
 ### Ni F-Droid ni Aurora Store, y el motivo es distinto en cada una
 
-Lo siguiente lógico era buscar una tienda alternativa. Las dos candidatas tienen versiones antiguas que sí instalan en Android 4.4: F-Droid 1.12.1 (`minSdk=14`) y Aurora Store 4.2.3 (`minSdk=19`), ambas sacadas del archivo histórico de F-Droid.
+Lo lógico era buscar una tienda alternativa. Las dos candidatas tienen versiones antiguas que sí instalan en Android 4.4: F-Droid 1.12.1 (`minSdk=14`) y Aurora Store 4.2.3 (`minSdk=19`), ambas sacadas del archivo histórico de F-Droid.
 
 Instalarse no es lo mismo que funcionar. Para saberlo de antemano extraje el almacén de certificados de la propia tablet, sin tocarla, sacándolo del `system.img` oficial con `simg2img` y `debugfs`: 156 certificados, todos de 2015. Tiene `DST Root CA X3`, caducado el 30 de septiembre de 2021, y no tiene `ISRG Root X1`, la raíz de Let's Encrypt, que Android no incorporó hasta la 7.1.1.
 
