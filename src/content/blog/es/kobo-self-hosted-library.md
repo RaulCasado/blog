@@ -150,13 +150,13 @@ Para manga y cómics añadí otro:
 RAR o CBR -> validar -> CBZ -> CWA -> OPDS -> KOReader
 ```
 
-No quise convertir el manga a KEPUB. El CBZ conserva las páginas, es fácil de inspeccionar y KOReader puede recortarlo y ajustar la dirección de lectura.
+El manga no lo convertí a KEPUB. El CBZ conserva las páginas, es fácil de inspeccionar y KOReader puede recortarlo y ajustar la dirección de lectura.
 
 ## Los CBR que no eran CBR
 
 La primera prueba real llegó en dos RAR. Uno tenía una colección de cómics y el otro, tres tomos de manga. Entre los dos sumaban 124 archivos interiores.
 
-`7z` pudo leer casi todo, pero se quejó de un método no soportado en 17 elementos del paquete grande. No instalé otro descompresor en el sistema por una tarea puntual. Extraje un paquete de `unrar` dentro del workspace y ejecuté su binario desde allí.
+`7z` pudo leer casi todo, pero se quejó de un método no soportado en 17 elementos del paquete grande. Tampoco instalé otro descompresor en el sistema por una tarea puntual. Extraje un paquete de `unrar` dentro del workspace y ejecuté su binario desde allí.
 
 Primero probé los archivos exteriores sin extraerlos:
 
@@ -219,7 +219,7 @@ El contenido entró bien, pero CWA no entendió `ComicInfo.xml` como yo esperaba
 
 Hice otra copia de `metadata.db` y preparé un script con dos modos. Sin argumentos solo construía el plan y exigía 124 correspondencias únicas. Con `--apply` llamaba a `calibredb set_metadata` para cada libro.
 
-No escribí a mano en las tablas de relaciones de Calibre. Usé su interfaz oficial:
+Las tablas de relaciones de Calibre no las escribí a mano. Usé su interfaz oficial:
 
 ```bash
 docker exec calibre-web-automated \
