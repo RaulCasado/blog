@@ -25,7 +25,7 @@ Well, that's how it ended up: two readers on the same device. Nickel, Kobo's ori
 
 Copilot gave me a useful first pass. It identified the device as a Kobo Libra Colour N428 running firmware `4.45.23792`, made the initial backups, installed a custom sleep image and adjusted the night reading settings. I went with STIX Two Text, size 29 and frontlight 15. It also explained the broad differences between NickelMenu, KOReader and KoboPatch.
 
-But my doubts were the valuable part of that conversation. Installation was the easy bit. What worried me was breaking server sync, losing the official store, filling 32 GB with comics and having to maintain a modified firmware every time Kobo shipped an update.
+But my doubts were the valuable part of that conversation. Installation was the least of it. What worried me was breaking server sync, losing the official store, filling 32 GB with comics and having to maintain a modified firmware every time Kobo shipped an update.
 
 I exported the whole chat to Markdown and that file became the spec for the job. Before touching the device again, I checked every important claim against the actual state of the Kobo, the server configuration and the official projects.
 
