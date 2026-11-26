@@ -2,6 +2,8 @@
 title: 'How I Slimmed Down My Ubuntu Laptop Without Reinstalling It'
 description: 'A boot, telemetry, snap and battery audit on a ThinkBook running Ubuntu: from 27.7s to 22.9s, from 6.6 GB to 5.6 GB of snaps and fewer services. What I measured, what I broke and what I left pending.'
 pubDate: '2026-11-26'
+heroImage: '../../../assets/blog/laptop-cover.jpg'
+heroImageAlt: 'A laptop with code on the screen on a desk'
 tags: ['linux', 'devops']
 lang: 'en'
 ---
@@ -143,3 +145,5 @@ The limits of the invention: there is a delay of up to 5 minutes because it writ
 - Measure cold boot with `hyperfine` and per-app watts with `energylog` at idle and under the same load. That would be an experiment.
 
 I did not reinstall Ubuntu. I did not buy a new laptop. I just looked at what was inside and removed what was not needed. Sometimes that is the whole trick.
+
+*Cover photo: [Dawit on Unsplash](https://unsplash.com/photos/laptop-displaying-code-on-a-desk-dTmj5aXbKp4), under the [Unsplash license](https://unsplash.com/license).*

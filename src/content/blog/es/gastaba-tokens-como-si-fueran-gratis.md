@@ -2,6 +2,8 @@
 title: 'Por qué gastaba tokens como si fueran gratis'
 description: 'Auditoría de 155 sesiones de Claude Code y 47 tareas de devflow: el 64 % del consumo estaba en un proyecto, el 37 % en contexto que no se usaba y el 83 % en 20 sesiones de más de 150k tokens. Esto es lo que cambié.'
 pubDate: '2026-11-26'
+heroImage: '../../../assets/blog/tokens-cover.jpg'
+heroImageAlt: 'Una calculadora, un cuaderno y unas gafas sobre una mesa, como una auditoría de gastos'
 tags: ['artificial_intelligence', 'devops']
 lang: 'es'
 ---
@@ -118,3 +120,5 @@ El cambio de orden del prompt del reviewer para mejorar la caché no funcionó: 
 **Una tarea por sesión.** Es la norma que más me ha cambiado el día a día. No porque sea elegante, sino porque me obliga a decidir cuándo termina una tarea. Y cuando termina, se cierra.
 
 No he vuelto a mirar la factura. Miro los transcripts cada mes. Es la única forma de saber si la mentira cómoda ha vuelto.
+
+*Foto de portada: [Cht Gsml en Unsplash](https://unsplash.com/photos/desk-with-calculator-notebook-pencil-and-glasses-amZGVqf0cGw), bajo la [licencia Unsplash](https://unsplash.com/license).*

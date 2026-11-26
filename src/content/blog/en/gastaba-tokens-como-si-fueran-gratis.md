@@ -2,6 +2,8 @@
 title: 'Why I Was Spending Tokens Like They Were Free'
 description: 'An audit of 155 Claude Code sessions and 47 devflow tasks: 64% of usage was in one project, 37% was context I was not using, and 83% was in 20 sessions over 150k tokens. This is what I changed.'
 pubDate: '2026-11-26'
+heroImage: '../../../assets/blog/tokens-cover.jpg'
+heroImageAlt: 'A calculator, a notebook and glasses on a desk, like an expense audit'
 tags: ['artificial_intelligence', 'devops']
 lang: 'en'
 ---
@@ -118,3 +120,5 @@ Reordering the reviewer prompt to improve caching did not work: Codex runs with 
 **One task per session.** It is the rule that has changed my day-to-day the most. Not because it is elegant, but because it forces me to decide when a task is over. And when it is over, it gets closed.
 
 I have not looked at the invoice again. I look at the transcripts every month. It is the only way to know if the comfortable lie has come back.
+
+*Cover photo: [Cht Gsml on Unsplash](https://unsplash.com/photos/desk-with-calculator-notebook-pencil-and-glasses-amZGVqf0cGw), under the [Unsplash license](https://unsplash.com/license).*

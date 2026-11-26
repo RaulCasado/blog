@@ -2,6 +2,8 @@
 title: 'Cómo adelgacé mi portátil sin reinstalar Ubuntu'
 description: 'Auditoría de arranque, telemetría, snaps y batería en un ThinkBook con Ubuntu: de 27,7 s a 22,9 s, de 6,6 GB a 5,6 GB de snaps y menos servicios. Lo que medí, lo que rompí y lo que dejé pendiente.'
 pubDate: '2026-11-26'
+heroImage: '../../../assets/blog/laptop-cover.jpg'
+heroImageAlt: 'Un portátil con código en la pantalla sobre un escritorio'
 tags: ['linux', 'devops']
 lang: 'es'
 ---
@@ -143,3 +145,5 @@ Los límites del invento: hay un retraso de hasta 5 minutos porque escribe cada 
 - Medir el arranque en frío con `hyperfine` y los vatios por app con `energylog` en reposo y con la misma carga. Eso sí sería un experimento.
 
 No reinstalé Ubuntu. No compré un portátil nuevo. Solo miré qué había dentro y quité lo que no hacía falta. A veces eso es todo el truco.
+
+*Foto de portada: [Dawit en Unsplash](https://unsplash.com/photos/laptop-displaying-code-on-a-desk-dTmj5aXbKp4), bajo la [licencia Unsplash](https://unsplash.com/license).*

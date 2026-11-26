@@ -2,6 +2,8 @@
 title: 'Me hice un OSINT a mí mismo: lo que encontré y lo que hice con ello'
 description: 'Una auditoría de privacidad con mis propios datos: 22 repositorios, dos correos, un alias de gaming, tres brechas y un dominio caducado. Lo que salió, lo que borré y lo que no se puede borrar.'
 pubDate: '2026-11-26'
+heroImage: '../../../assets/blog/osint-cover.jpg'
+heroImageAlt: 'Una huella dactilar sobre un ratón de ordenador, símbolo de la identidad digital'
 tags: ['security']
 lang: 'es'
 ---
@@ -124,3 +126,5 @@ También aprendí que la huella profesional no es un accidente. Yo la construí.
 Y una cosa que casi me pasa a mí: el informe también puede filtrar. Yo sustituí los datos por marcadores en el texto, pero se me colaron URLs con el teléfono y correos en una tabla. Si publicas una auditoría, revisa las URLs, las cabeceras, los nombres de fichero y las capturas, no solo los párrafos.
 
 Si nunca te has buscado, hazlo. No hace falta contratar a nadie. Con una tarde, tus propias cuentas y un poco de paciencia se aprende bastante. Y si encuentras algo que no te gusta, casi siempre hay algo que puedes hacer, aunque no sea borrarlo todo.
+
+*Foto de portada: [Immo Wegmann en Unsplash](https://unsplash.com/photos/white-and-gray-magnifying-glass-raLWowGMCWw), bajo la [licencia Unsplash](https://unsplash.com/license).*

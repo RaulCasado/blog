@@ -2,6 +2,8 @@
 title: 'I Ran an OSINT Audit on Myself: What I Found and What I Did About It'
 description: 'A privacy audit using my own data: 22 repositories, two email addresses, a gaming alias, three breaches and an expired domain. What came up, what I deleted and what cannot be deleted.'
 pubDate: '2026-11-26'
+heroImage: '../../../assets/blog/osint-cover.jpg'
+heroImageAlt: 'A fingerprint on a computer mouse, a symbol of digital identity'
 tags: ['security']
 lang: 'en'
 ---
@@ -124,3 +126,5 @@ I also learned that the professional footprint is not an accident. I built it. I
 And one thing that almost happened to me: the report itself can leak. I replaced the data with markers in the text, but URLs with the phone number and email addresses slipped into a table. If you publish an audit, check the URLs, headers, file names and screenshots, not just the paragraphs.
 
 If you have never searched for yourself, do it. You do not need to hire anyone. With an afternoon, your own accounts and a bit of patience you learn quite a lot. And if you find something you do not like, there is almost always something you can do, even if it is not deleting everything.
+
+*Cover photo: [Immo Wegmann on Unsplash](https://unsplash.com/photos/white-and-gray-magnifying-glass-raLWowGMCWw), under the [Unsplash license](https://unsplash.com/license).*

@@ -2,6 +2,8 @@
 title: 'Learn-maxxing: 46 Documents to Discover the Problem Was Not the Method'
 description: 'I spent weeks researching how learning actually works: 347 sources, 16 simulations and a Socratic tutor. The conclusion was not the one I expected: the system had zero real sessions.'
 pubDate: '2026-11-26'
+heroImage: '../../../assets/blog/learn-cover.jpg'
+heroImageAlt: 'A research design book on a desk with notebooks and highlighters'
 tags: ['career', 'artificial_intelligence']
 lang: 'en'
 ---
@@ -151,3 +153,5 @@ If you keep one idea, let it be this: before optimising how you study, measure w
 - VanLehn, K. (2011). The relative effectiveness of human tutoring, intelligent tutoring systems, and other tutoring systems. *Educational Psychologist*. [DOI](https://doi.org/10.1080/00461520.2011.611369)
 - Bastani, H. et al. (2024). Generative AI can harm learning. [SSRN](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4895486)
 - Macnamara, B. N. et al. (2014). Deliberate practice and performance: A meta-analysis. *Psychological Science*. [DOI](https://doi.org/10.1177/0956797614535810)
+
+*Cover photo: [Yen Vu on Unsplash](https://unsplash.com/photos/research-design-book-on-a-desk-with-notebooks-07d1RdYYRjM), under the [Unsplash license](https://unsplash.com/license).*
