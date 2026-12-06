@@ -122,3 +122,7 @@ My father's website is not a portfolio. It is a work tool. That difference has c
 I learned that a custom CMS can be the right decision when the problem is small and stable, and a trap when the problem grows. I learned that SQLite is enough for many more things than people admit. I learned that Cloudflare is not always the answer, especially if your country blocks its IPs on Sundays. And I learned that the owner of the site is the best QA: if he cannot publish a route without calling me, the CMS has failed, even if the tests are green.
 
 There are still things left. I will write about them here.
+
+## Take a look at the site
+
+You can browse the routes, maps and ride photos at [ttbikemalaga.com](https://ttbikemalaga.com/). If you're on your phone, try finding a route you'd ride. If the map is hard to find or it's unclear what the ride is like, let me know.

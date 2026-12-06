@@ -122,3 +122,7 @@ La web de mi padre no es un portfolio. Es una herramienta de trabajo. Esa difere
 Aprendí que un CMS propio puede ser la decisión correcta si el problema es pequeño y estable, y una trampa si el problema crece. Aprendí que SQLite es suficiente para muchas más cosas de las que la gente admite. Aprendí que Cloudflare no siempre es la respuesta, sobre todo si tu país bloquea sus IPs los domingos. Y aprendí que el dueño de la web es el mejor QA: si no puede publicar una ruta sin llamarme, el CMS ha fallado, aunque los tests estén verdes.
 
 Todavía quedan cosas. Las iré contando aquí.
+
+## Échale un vistazo a la web
+
+En [ttbikemalaga.com](https://ttbikemalaga.com/) puedes ver las rutas, sus mapas y las fotos de las salidas. Si entras desde el móvil, prueba a buscar una ruta que harías. Si te cuesta encontrar el mapa o saber cómo es el recorrido, cuéntamelo.
