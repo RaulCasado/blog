@@ -17,6 +17,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      VPS_DEPLOY_HOST: ${{ vars.VPS_DEPLOY_HOST }}
     steps:
       - uses: actions/checkout@v4
 
@@ -36,18 +38,21 @@ jobs:
       - name: Preparar SSH (clave de despliegue y huella del host fijada)
         env:
           VPS_DEPLOY_KEY: ${{ secrets.VPS_DEPLOY_KEY }}
+          VPS_DEPLOY_HOST_KEY: ${{ vars.VPS_DEPLOY_HOST_KEY }}
         run: |
           install -d -m 700 ~/.ssh
           printf '%s\n' "$VPS_DEPLOY_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          echo '62.83.91.99 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOwmdfgTr2cx1ADMzjytNa9mWBvDxydIepKMt3t3bQc/' > ~/.ssh/known_hosts
+          printf '%s %s\n' "${VPS_DEPLOY_HOST:?}" "${VPS_DEPLOY_HOST_KEY:?}" > ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
       - name: Subir dist/ al VPS
+        env:
+          VPS_DEPLOY_USER: ${{ vars.VPS_DEPLOY_USER }}
         run: |
           rsync -az --delete \
             -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o StrictHostKeyChecking=yes" \
-            dist/ raul@62.83.91.99:/
+            dist/ "${VPS_DEPLOY_USER:?}@${VPS_DEPLOY_HOST:?}:/"
 
       - name: Limpiar la clave
         if: always()
